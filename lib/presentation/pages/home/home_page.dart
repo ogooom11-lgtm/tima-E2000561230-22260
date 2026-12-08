@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/cash_alerts.dart';
 import '../../../core/utils/cashbox_balance.dart';
+import '../../../core/utils/win_cursor.dart';
 import '../records/transaction_row.dart';
 import '../records/tx_shared.dart';
 import '../../shell/shell_scope.dart';
@@ -64,6 +65,7 @@ class _HomePageState extends State<HomePage>
 
   // ---- التحديث التلقائي وتنبيهات الصندوق ----
   Timer? _autoTimer;
+  Timer? _hoverWatchdog;
   List<CashAlert> _activeAlerts = [];
   final Set<String> _notifiedAlertKeys = {};
   bool _checkingAlerts = false;
@@ -113,12 +115,21 @@ class _HomePageState extends State<HomePage>
     WidgetsBinding.instance.addObserver(this);
     _autoTimer =
         Timer.periodic(const Duration(seconds: 30), (_) => _autoRefresh());
+    // رصد المؤشر: نافذة ويبفيو الأصلية تبتلع أحداث الفأرة داخل اللوحة،
+    // فلا تصل إشارات الخروج لـ Flutter — نفحص الموضع العالمي دوريّاً.
+    _hoverWatchdog = Timer.periodic(const Duration(milliseconds: 400), (_) {
+      if (!_whatsOpen || !_whatsHover) return;
+      if (!_whatsHovered && !_appHovered) return;
+      if (pointerInsideAppWindow()) return;
+      _resetWhatsHover();
+    });
     Future.delayed(const Duration(seconds: 2), _checkAlerts);
   }
 
   @override
   void dispose() {
     _autoTimer?.cancel();
+    _hoverWatchdog?.cancel();
     _splitController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -127,7 +138,21 @@ class _HomePageState extends State<HomePage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // عند العودة للتطبيق: تحديث فوري + فحص التنبيهات.
-    if (state == AppLifecycleState.resumed) _autoRefresh();
+    if (state == AppLifecycleState.resumed) {
+      _autoRefresh();
+    } else {
+      // إخفاء/تعتيم النافذة: أوقف توسّع المرور فوراً.
+      _resetWhatsHover();
+    }
+  }
+
+  /// توقّف أثر المرور وأعد اللوحة لعرضها الأساسي.
+  void _resetWhatsHover() {
+    if (!mounted) return;
+    if (!_whatsHovered && !_appHovered) return;
+    _whatsHovered = false;
+    _appHovered = false;
+    _applySplitTarget();
   }
 
   /// تحديث تلقائي: يفحص تنبيهات الصندوق (واللوحة تحدّث نفسها بهدوء).
@@ -618,7 +643,10 @@ class _HomePageState extends State<HomePage>
           child: Focus(
             autofocus: true,
             child: Scaffold(
-              body: LayoutBuilder(
+              body: MouseRegion(
+                behavior: HitTestBehavior.translucent,
+                onExit: (_) => _resetWhatsHover(),
+                child: LayoutBuilder(
                 builder: (context, constraints) {
                   // عرض اللوحة **بكسل ثابت** لا يتأثر بتكبير/تصغير
                   // النافذة — يتغيّر بالسحب والمرور فقط.
@@ -774,6 +802,7 @@ class _HomePageState extends State<HomePage>
                     ],
                   );
                 },
+              ),
               ),
             ),
           ),
