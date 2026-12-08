@@ -523,7 +523,7 @@ class _RecordsPageState extends State<RecordsPage> with TxActions<RecordsPage> {
                   const SizedBox(height: 16),
                   label('العملة'),
                   DropdownButtonFormField<int?>(
-                    value: currency,
+                    initialValue: currency,
                     isDense: true,
                     decoration: const InputDecoration(
                       labelText: 'العملة',

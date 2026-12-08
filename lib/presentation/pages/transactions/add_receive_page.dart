@@ -402,7 +402,7 @@ class _AddReceivePageState extends State<AddReceivePage> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: DropdownButtonFormField<int>(
-                    value: _selectedCurrencyId,
+                    initialValue: _selectedCurrencyId,
                     decoration: const InputDecoration(labelText: "العملة"),
                     items: _currencies
                         .map(
@@ -478,7 +478,7 @@ class _AddReceivePageState extends State<AddReceivePage> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: DropdownButtonFormField<int>(
-                      value: _selectedCurrencyId2,
+                      initialValue: _selectedCurrencyId2,
                       decoration: const InputDecoration(
                         labelText: "العملة 2",
                         contentPadding: EdgeInsets.symmetric(

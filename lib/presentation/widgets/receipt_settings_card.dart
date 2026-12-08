@@ -211,7 +211,7 @@ class _ReceiptSettingsCardState extends State<ReceiptSettingsCard> {
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
-                value: selected,
+                initialValue: selected,
                 isDense: true,
                 decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.print_rounded),

@@ -28,7 +28,9 @@ import 'presentation/pages/transactions/add_exchange_page.dart';
 import 'presentation/pages/transactions/add_receive_page.dart';
 import 'presentation/pages/transactions/add_sent_page.dart';
 
-// مقبض قفل النافذة الواحدة — يُحفظ هنا ليبقى حيّاً طوال عمر التطبيق.
+// مقبض قفل النافذة الواحدة — يُحفظ هنا ليبقى حيّاً طوال عمر التطبيق
+// (قراءة متعمّدة غير موجودة؛ المتغيّر هو حارس القفل).
+// ignore: unused_element
 RandomAccessFile? _singleInstanceLock;
 
 Future<bool> _acquireSingleInstanceLock() async {

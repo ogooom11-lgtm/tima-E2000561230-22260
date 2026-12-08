@@ -467,7 +467,7 @@ class _AddSentPageState extends State<AddSentPage> {
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
-                        value: _operation,
+                        initialValue: _operation,
                         decoration: const InputDecoration(
                           labelText: "العملية الحسابية",
                           prefixIcon: Icon(
@@ -613,7 +613,7 @@ class _AddSentPageState extends State<AddSentPage> {
         const SizedBox(width: 10),
         Expanded(
           child: DropdownButtonFormField<int>(
-            value: selectedCurrencyId,
+            initialValue: selectedCurrencyId,
             decoration: const InputDecoration(labelText: "العملة"),
             items: _currencies
                 .map(

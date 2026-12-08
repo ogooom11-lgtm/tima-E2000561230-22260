@@ -590,9 +590,11 @@ class _SettingsPageState extends State<SettingsPage> {
               child: const Text('إغلاق'),
             ),
             FilledButton.icon(
-              onPressed: busy
+                  onPressed: busy
                   ? null
                   : () async {
+                      // يُلتقط قبل أي await لتفادي استخدام السياق بعده.
+                      final messenger = ScaffoldMessenger.of(context);
                       setDialogState(() => busy = true);
                       final ok = await TelegramNotifier.linkWithCode(
                         codeController.text,
@@ -601,7 +603,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       setDialogState(() => busy = false);
                       if (ok) {
                         Navigator.pop(dialogContext);
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        messenger.showSnackBar(
                           const SnackBar(
                             content: Text('تم ربط البوت بنجاح ✓'),
                             backgroundColor: AppColors.success,
@@ -609,7 +611,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         );
                         _refreshData();
                       } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        messenger.showSnackBar(
                           const SnackBar(
                             content: Text(
                               'تعذر الربط — تأكد من نسخ رمز الربط كاملاً',
@@ -1176,7 +1178,7 @@ class _SettingsPageState extends State<SettingsPage> {
           value: _denomsEnabled,
           onChanged: (v) async {
             await DeviceSettings.setDenomsEnabled(v);
-            if (mounted) {
+            if (mounted && context.mounted) {
               setState(() => _denomsEnabled = v);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(

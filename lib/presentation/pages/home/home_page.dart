@@ -10,7 +10,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/cash_alerts.dart';
 import '../../../core/utils/cashbox_balance.dart';
-import '../../../core/utils/currency_denoms.dart';
 import '../records/transaction_row.dart';
 import '../records/tx_shared.dart';
 import '../../shell/shell_scope.dart';

@@ -14,7 +14,7 @@ class CashAlert {
 
   const CashAlert({
     required this.key,
-    required this.severe,
+    this.severe = false,
     required this.title,
     required this.message,
     required this.currencyId,

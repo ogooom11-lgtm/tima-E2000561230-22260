@@ -710,7 +710,7 @@ class _ReceiptPrintSheetState extends State<ReceiptPrintSheet>
       children: [
         Expanded(
           child: DropdownButtonFormField<String>(
-            value: _printerName,
+            initialValue: _printerName,
             isDense: true,
             decoration: const InputDecoration(
               labelText: 'الطابعة',

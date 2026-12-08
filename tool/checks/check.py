@@ -339,11 +339,11 @@ def check_conventions():
                 if "package:flutter/services.dart" in src:
                     errs.append(f'{rel(f)}:{ln}: unnecessary_import — '
                                 f'flutter/services already exports dart:typed_data')
-    # DropdownButtonFormField takes `value:`, not `initialValue:`
+    # DropdownButtonFormField takes `initialValue:`, not the deprecated `value:`
+    # (Flutter 3.33+ أهمل `value:` لصالح `initialValue:`)
     for f in dart_files():
         src = open(f, encoding='utf-8').read()
-        for m in re.finditer(r'DropdownButtonFormField<[^>]*>\((?:[^()]|\([^()]*\))*?'
-                             r'\binitialValue\s*:', src):
+        for m in re.finditer(r'DropdownButtonFormField<[^>]*>\(\s*value\s*:', src):
             ln = src[:m.start()].count('\n') + 1
             errs.append(f'{rel(f)}:{ln}: DropdownButtonFormField uses '
                         f'value:, not initialValue:')

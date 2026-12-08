@@ -188,7 +188,7 @@ class _AddDeliveryPageState extends State<AddDeliveryPage> {
       counts2 = await askDenomCounts(
       context,
       targetAmount: oldTx.targetAmount!,
-          currency: currency2!,
+          currency: currency2,
           title: "تعديل فئات المبلغ المسلم الثاني",
           mode: DenomDialogMode.outflow,
           availableStock: stock2,
@@ -368,7 +368,7 @@ class _AddDeliveryPageState extends State<AddDeliveryPage> {
         final counts2 = await askDenomCounts(
       context,
       targetAmount: amount2Val,
-            currency: userCurrency2!,
+            currency: userCurrency2,
             title: isUserType
                 ? "تفصيل فئات المبلغ المسلم الثاني (حركة يوزر)"
                 : "تفصيل فئات المبلغ المسلم الثاني",
@@ -933,7 +933,7 @@ class _AddDeliveryPageState extends State<AddDeliveryPage> {
                         rejectHint: 'عملة غير معروفة',
                         onDrop: (text) => _dropCurrency(text, second: false),
                         child: DropdownButtonFormField<int>(
-                          value: _selectedCurrencyId,
+                          initialValue: _selectedCurrencyId,
                           decoration: const InputDecoration(
                             labelText: "العملة 1",
                             contentPadding: EdgeInsets.symmetric(
@@ -1051,7 +1051,7 @@ class _AddDeliveryPageState extends State<AddDeliveryPage> {
                           rejectHint: 'عملة غير معروفة',
                           onDrop: (text) => _dropCurrency(text, second: true),
                           child: DropdownButtonFormField<int>(
-                            value: _selectedCurrencyId2,
+                            initialValue: _selectedCurrencyId2,
                             decoration: const InputDecoration(
                               labelText: "العملة 2",
                               contentPadding: EdgeInsets.symmetric(

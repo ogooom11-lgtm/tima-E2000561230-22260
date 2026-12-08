@@ -381,7 +381,7 @@ mixin TxActions<T extends StatefulWidget> on State<T> {
         counts2 = await askDenomCounts(
       context,
       targetAmount: transaction.targetAmount!,
-            currency: currency2!,
+            currency: currency2,
             title: 'إدخال فئات المبلغ الثاني من جديد (${currency2.code})',
             mode: secondInflow
                 ? DenomDialogMode.inflow
@@ -531,7 +531,7 @@ mixin TxActions<T extends StatefulWidget> on State<T> {
       counts2 = await askDenomCounts(
       context,
       targetAmount: transaction.targetAmount!,
-          currency: currency2!,
+          currency: currency2,
           title: 'تفصيل فئات المبلغ 2 (${currency2.code})',
           mode: DenomDialogMode.outflow,
           availableStock: stock2,

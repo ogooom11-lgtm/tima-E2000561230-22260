@@ -147,7 +147,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
-                        value: _selectedOffice,
+                        initialValue: _selectedOffice,
                         decoration: const InputDecoration(
                           labelText: "فرع / مكتب العمل",
                           prefixIcon: Icon(Icons.storefront_rounded),

@@ -344,7 +344,7 @@ class _AddExchangePageState extends State<AddExchangePage> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<int>(
-                    value: _currencyFromId,
+                    initialValue: _currencyFromId,
                     decoration: const InputDecoration(labelText: "العملة من"),
                     items: _currencies
                         .where((c) => c.id != _currencyToId)
@@ -367,7 +367,7 @@ class _AddExchangePageState extends State<AddExchangePage> {
                 ),
                 Expanded(
                   child: DropdownButtonFormField<int>(
-                    value: _currencyToId,
+                    initialValue: _currencyToId,
                     decoration: const InputDecoration(labelText: "العملة إلى"),
                     items: _currencies
                         .where((c) => c.id != _currencyFromId)
@@ -406,7 +406,7 @@ class _AddExchangePageState extends State<AddExchangePage> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _operation,
+              initialValue: _operation,
               decoration: const InputDecoration(
                 labelText: "العملية",
                 prefixIcon: Icon(Icons.calculate),

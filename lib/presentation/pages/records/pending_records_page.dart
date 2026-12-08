@@ -291,7 +291,7 @@ class _PendingRecordsPageState extends State<PendingRecordsPage> {
       counts2 = await askDenomCounts(
       context,
       targetAmount: transaction.targetAmount!,
-          currency: currency2!,
+          currency: currency2,
           title: "تفصيل فئات المبلغ 2 (${currency2.code})",
           mode: DenomDialogMode.outflow,
           availableStock: stock2,

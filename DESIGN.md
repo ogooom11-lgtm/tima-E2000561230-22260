@@ -210,8 +210,8 @@ python3 tool/checks/check.py
 
 هذه أخطاء لا تلتقطها الفاحصات النصّية، فانتبه لها عند أي تعديل واسع:
 
-- **`DropdownButtonFormField` يأخذ `value:` لا `initialValue:`** على
-  Flutter 3.32. المعامل `initialValue` صحيح على `TextFormField` فقط.
+- **`DropdownButtonFormField` يأخذ `initialValue:` لا `value:`** على
+  Flutter 3.33+؛ المعامل `value:` أُهمل وسيولّد تحذير `deprecated_member_use`.
 - **لا تُجرِ استبدالاً شاملاً على أسماء الألوان.** `PdfColors` تابعة
   لحزمة `pdf` ولها لوحتها الخاصة؛ مسحٌ عام حوّلها إلى `PdfAppColors`
   وكسر البناء. اقصر أي مسح على `Colors.` المسبوقة بحدّ كلمة.
