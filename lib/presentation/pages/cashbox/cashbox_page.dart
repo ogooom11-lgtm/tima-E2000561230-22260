@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../core/services/app_sound.dart';
 import '../../../core/storage/app_database.dart';
+import '../../../core/storage/device_settings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/balances_image.dart';
@@ -31,7 +32,11 @@ class _CashboxPageState extends State<CashboxPage>
   late TabController _tabController;
 
   /// false = الرصيد الحالي | true = بعد تسليم المعلقة
-  bool _showAfterDelivery = false;
+  /// (الافتراضي «بعد التسليم» كما يفضّل المستخدم).
+  bool _showAfterDelivery = true;
+
+  /// نظام الفئات — عند إيقافه تُخفى كل إشارات الفئات في الصندوق.
+  bool _denomsEnabled = true;
   int _refreshToken = 0;
 
   /// طريقة ترتيب الأرصدة: code | high | low | name
@@ -55,6 +60,9 @@ class _CashboxPageState extends State<CashboxPage>
     _tabController = TabController(length: _boxes.length, vsync: this);
     _tabController.addListener(() {
       if (mounted) setState(() {});
+    });
+    DeviceSettings.denomsEnabled().then((v) {
+      if (mounted) setState(() => _denomsEnabled = v);
     });
   }
 
@@ -454,6 +462,7 @@ class _CashboxPageState extends State<CashboxPage>
                       showAfterDelivery: _showAfterDelivery,
                       modeLabel: _modeLabel,
                       sortMode: _sortMode,
+                      denomsEnabled: _denomsEnabled,
                       onOpen: (c) => _openCurrencyDetail(c, box),
                       onRefresh: _refresh,
                     ),
@@ -527,6 +536,7 @@ class _CurrencyGrid extends StatelessWidget {
   final bool showAfterDelivery;
   final String modeLabel;
   final String sortMode;
+  final bool denomsEnabled;
   final ValueChanged<Currency> onOpen;
   final VoidCallback onRefresh;
 
@@ -537,6 +547,7 @@ class _CurrencyGrid extends StatelessWidget {
     required this.showAfterDelivery,
     required this.modeLabel,
     required this.sortMode,
+    required this.denomsEnabled,
     required this.onOpen,
     required this.onRefresh,
   });
@@ -635,7 +646,8 @@ class _CurrencyGrid extends StatelessWidget {
                               showAfterDelivery ? 'الحالي' : 'بعد التسليم',
                           secondaryValue: other,
                           pendingImpact: pendingImpact,
-                          matched: matched,
+                          // بلا نظام فئات: لا مؤشر مطابقة على الإطلاق.
+                          matched: denomsEnabled ? matched : null,
                           isNegative: balance < 0,
                           onTap: () => onOpen(item.currency),
                         );
@@ -673,7 +685,9 @@ class _CurrencyTile extends StatefulWidget {
   final String secondaryLabel;
   final double secondaryValue;
   final double pendingImpact;
-  final bool matched;
+
+  /// حالة مطابقة الفئات — `null` = نظام الفئات موقوف فلا يُعرض المؤشر.
+  final bool? matched;
   final bool isNegative;
   final VoidCallback onTap;
 
@@ -720,7 +734,7 @@ class _CurrencyTileState extends State<_CurrencyTile> {
     final accent = widget.isNegative
         ? AppUi.tone(context, AppColors.error)
         : AppUi.accent(context);
-    final statusColor = widget.matched
+    final statusColor = widget.matched == true
         ? AppUi.tone(context, AppColors.success)
         : AppUi.tone(context, AppColors.warning);
 
@@ -796,25 +810,26 @@ class _CurrencyTileState extends State<_CurrencyTile> {
                       ),
                     ),
                   ),
-                  Tooltip(
-                    message: widget.matched
-                        ? 'الفئات مطابقة للرصيد'
-                        : 'الفئات غير مطابقة — يُنصح بالجرد',
-                    child: Container(
-                      width: 9,
-                      height: 9,
-                      decoration: BoxDecoration(
-                        color: statusColor,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: statusColor.withValues(alpha: 0.4),
-                            blurRadius: 6,
-                          ),
-                        ],
+                  if (widget.matched != null)
+                    Tooltip(
+                      message: widget.matched == true
+                          ? 'الفئات مطابقة للرصيد'
+                          : 'الفئات غير مطابقة — يُنصح بالجرد',
+                      child: Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: statusColor,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: statusColor.withValues(alpha: 0.4),
+                              blurRadius: 6,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
               const Spacer(),

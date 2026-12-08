@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/storage/app_database.dart';
+import '../../../core/storage/device_settings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/cashbox_balance.dart';
@@ -29,6 +30,9 @@ class CurrencyDetailPage extends StatefulWidget {
 class _CurrencyDetailPageState extends State<CurrencyDetailPage> {
   bool _loading = true;
   late bool _showAfterDelivery;
+
+  /// نظام الفئات — عند إيقافه يُخفى قسم الفئات كلياً من هذه الصفحة.
+  bool _denomsEnabled = true;
   CurrencyCashSummary? _summary;
   Map<double, int> _stock = {};
   List<Transaction> _pending = [];
@@ -52,11 +56,13 @@ class _CurrencyDetailPageState extends State<CurrencyDetailPage> {
       widget.db,
       widget.currency.id,
     );
+    final denomsOn = await DeviceSettings.denomsEnabled();
     if (!mounted) return;
     setState(() {
       _summary = summary;
       _stock = stock;
       _pending = pending;
+      _denomsEnabled = denomsOn;
       _loading = false;
     });
   }
@@ -262,6 +268,7 @@ class _CurrencyDetailPageState extends State<CurrencyDetailPage> {
                         ],
                       ),
                     ),
+                    if (_denomsEnabled) ...[
                     const SizedBox(height: 20),
                     TimaSectionTitle(
                       icon: Icons.payments,
@@ -355,6 +362,7 @@ class _CurrencyDetailPageState extends State<CurrencyDetailPage> {
                       ),
                     ),
                     const SizedBox(height: 20),
+                    ],
                     const TimaSectionTitle(
                       icon: Icons.pie_chart,
                       title: 'مصادر الرصيد الحالي',

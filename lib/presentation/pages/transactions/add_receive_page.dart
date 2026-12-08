@@ -182,7 +182,7 @@ class _AddReceivePageState extends State<AddReceivePage> {
         counts2 = await askDenomCounts(
       context,
       targetAmount: amount2Val,
-            currency: currency2!,
+            currency: currency2,
             title: "تفصيل فئات المقبوضات الثانية (المبلغ 2)",
             mode: DenomDialogMode.inflow,
     );

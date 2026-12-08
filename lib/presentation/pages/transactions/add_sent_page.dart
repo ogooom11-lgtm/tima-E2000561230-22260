@@ -356,7 +356,6 @@ class _AddSentPageState extends State<AddSentPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-            const 
             Card(
               elevation: 0,
               shape: RoundedRectangleBorder(

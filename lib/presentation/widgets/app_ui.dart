@@ -245,12 +245,17 @@ class TimaHeaderPanel extends StatelessWidget {
   final Color endColor;
   final Widget? trailing;
 
+  /// ملاحظة اختيارية — الشريط عرضها **موقوف** عمداً (التصميم الجديد بلا
+  /// ملاحظات)، والمعامل محفوظ للتوافق مع الصفحات القديمة.
+  final String? subtitle;
+
   /// شريط عنوان ثابت رفيع أعلى المحتوى — بلا ملاحظات، ويُثبَّت خارج
   /// مساحة التمرير ليبقى ظاهراً دائماً.
   const TimaHeaderPanel({
     super.key,
     required this.icon,
     required this.title,
+    this.subtitle,
     this.startColor = AppColors.brandGreen,
     this.endColor = AppColors.brandGreenDark,
     this.trailing,

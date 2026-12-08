@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 
 import '../../../core/storage/app_database.dart';
 import '../../../core/utils/currency_denoms.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../widgets/app_ui.dart';
 import '../../widgets/denom_validator_dialog.dart';

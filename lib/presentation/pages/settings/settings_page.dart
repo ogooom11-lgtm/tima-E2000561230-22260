@@ -393,9 +393,9 @@ class _SettingsPageState extends State<SettingsPage> {
         content: const Text(
           "تحذير أخير! سيحذف هذا الخيار كل شيء ويعيد التطبيق من الصفر: جميع "
           "الحركات والتعديلات، فئات الصناديق، كل العملات، كل حسابات المستخدمين "
-          "(حتى حسابك)، وإعدادات الطباعة والإيصال وتيليغرام والمطابقات. سيعود "
-          "التطبيق إلى شاشة الإعداد الأولى. لا يمكن التراجع — يُنصح بأخذ نسخة "
-          "احتياطية أولاً. هل تريد الاستمرار؟",
+          "(حتى حسابك)، وإعدادات الطباعة والإيصال وتيليغرام والمطابقات. ستُعاد "
+          "تشغيل التطبيق من جديد كأنه تثبيت جديد. لا يمكن التراجع — يُنصح بأخذ "
+          "نسخة احتياطية أولاً. هل تريد الاستمرار؟",
           style: TextStyle(color: AppColors.error),
         ),
         actions: [
@@ -434,8 +434,20 @@ class _SettingsPageState extends State<SettingsPage> {
       data.remove('officeSetupCompletedAt');
       await DeviceSettings.writeAll(data);
       if (!mounted) return;
-      // العودة إلى شاشة الإعداد الأولى كأنه تثبيت جديد.
-      Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+      // إعادة تشغيل التطبيق فعلياً — يُغلق ويشتغل من جديد كأنه تثبيت جديد.
+      try {
+        await Process.start(
+          Platform.resolvedExecutable,
+          const [],
+          mode: ProcessStartMode.detached,
+        );
+        exit(0);
+      } catch (_) {
+        // بديل عند فشل إعادة التشغيل: العودة إلى شاشة الإعداد الأولى.
+        if (mounted) {
+          Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+        }
+      }
     }
   }
 
@@ -1338,6 +1350,46 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           value: _denomsEnabled,
           onChanged: (v) async {
+            // تحذير قبل الإيقاف: إعادة التفعيل لاحقاً تُلزمه تسجيل الفئات
+            // من البداية لكل عملة.
+            if (!v) {
+              final proceed = await showDialog<bool>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppDims.radiusLg),
+                  ),
+                  title: const Row(
+                    children: [
+                      Icon(Icons.warning_amber_rounded, color: AppColors.warning),
+                      SizedBox(width: 8),
+                      Text('إيقاف نظام الفئات؟'),
+                    ],
+                  ),
+                  content: const Text(
+                    'عند الإيقاف:\n'
+                    '• تختفي الفئات من صفحة الصندوق وتتوقف عن التسجيل مع الحركات.\n'
+                    '• تنبيه هام: إذا فعّلت النظام لاحقاً سيُطلب منك تسجيل فئات '
+                    'كل عملة من البداية.\n\n'
+                    'هل تريد المتابعة؟',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext, false),
+                      child: const Text('إلغاء'),
+                    ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.warning,
+                      ),
+                      onPressed: () => Navigator.pop(dialogContext, true),
+                      child: const Text('إيقاف الميزة'),
+                    ),
+                  ],
+                ),
+              );
+              if (proceed != true) return;
+            }
             await DeviceSettings.setDenomsEnabled(v);
             if (mounted && context.mounted) {
               setState(() => _denomsEnabled = v);

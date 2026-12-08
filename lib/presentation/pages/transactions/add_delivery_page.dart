@@ -781,7 +781,6 @@ class _AddDeliveryPageState extends State<AddDeliveryPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const 
         // Select Delivery or User movement type
         if (!_isEditMode) ...[
           const Text(
