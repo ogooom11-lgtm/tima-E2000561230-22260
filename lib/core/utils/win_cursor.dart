@@ -45,35 +45,45 @@ final _getWindowRect = _user32.lookupFunction<
 final _getWindowThreadProcessId = _user32.lookupFunction<
     Uint32 Function(IntPtr, Pointer<Uint32>),
     int Function(int, Pointer<Uint32>)>('GetWindowThreadProcessId');
+final _screenToClient = _user32.lookupFunction<
+    Int32 Function(IntPtr, Pointer<_Point>),
+    int Function(int, Pointer<_Point>)>('ScreenToClient');
 final _getCurrentProcessId =
     _kernel32.lookupFunction<Uint32 Function(), int Function()>(
   'GetCurrentProcessId',
 );
 
-/// هل المؤشر داخل نافذة تطبيقنا المرئية الآن؟
-///
-/// على غير ويندوز تُرجع true (لا رصد) حتى لا تتوقف ميزات المرور.
-bool pointerInsideAppWindow() {
-  if (!Platform.isWindows) return true;
+/// الإحداثي الأفقي للمؤشر داخل منطقة عميل نافذة التطبيق (الصفر عند
+/// الحافة اليسرى)، أو null إذا كان المؤشر خارج نافذتنا أو النافذة
+/// في المقدمة لتطبيق آخر.
+double? cursorXInWindow() {
+  if (!Platform.isWindows) return null;
   final hwnd = _getForegroundWindow();
-  if (hwnd == 0) return false;
+  if (hwnd == 0) return null;
   // نافذة تطبيق آخر في المقدمة = المستخدم خارج تطبيقنا فعلياً.
   final pid = calloc<Uint32>();
   try {
     _getWindowThreadProcessId(hwnd, pid);
-    if (pid.value != _getCurrentProcessId()) return false;
+    if (pid.value != _getCurrentProcessId()) return null;
   } finally {
     calloc.free(pid);
   }
   final rect = calloc<_Rect>();
   final pt = calloc<_Point>();
   try {
-    if (_getWindowRect(hwnd, rect) == 0) return false;
-    if (_getCursorPos(pt) == 0) return false;
-    return pt.ref.x >= rect.ref.left &&
-        pt.ref.x <= rect.ref.right &&
-        pt.ref.y >= rect.ref.top &&
-        pt.ref.y <= rect.ref.bottom;
+    if (_getWindowRect(hwnd, rect) == 0) return null;
+    if (_getCursorPos(pt) == 0) return null;
+    final x = pt.ref.x;
+    final y = pt.ref.y;
+    if (x < rect.ref.left ||
+        x > rect.ref.right ||
+        y < rect.ref.top ||
+        y > rect.ref.bottom) {
+      return null;
+    }
+    // تحويل إلى إحداثيات عميل النافذة — تتوافق مع موضع المرور في Flutter.
+    if (_screenToClient(hwnd, pt) == 0) return null;
+    return pt.ref.x.toDouble();
   } finally {
     calloc.free(rect);
     calloc.free(pt);

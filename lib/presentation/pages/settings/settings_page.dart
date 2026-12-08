@@ -14,6 +14,7 @@ import '../../../core/services/telegram_config.dart';
 import '../../../core/services/telegram_notifier.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import 'denoms_registration_page.dart';
 import '../../shell/shell_scope.dart';
 import '../../widgets/app_ui.dart';
 import '../../widgets/receipt_settings_card.dart';
@@ -1332,216 +1333,15 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   /// واجهة تسجيل الفئات لكل عملة — تظهر عند تفعيل «نظام الفئات» ليعيد
-  /// المستخدم إدخال عدد الأوراق (الجرد) لكل فئة في كل عملة.
+  /// صفحة تسجيل الفئات — الصناديق ذات الرصيد فقط، بواجهة أنيقة وعصرية.
   Future<bool?> _showDenomsRegistration() async {
-    final currencies = await widget.db.getAllCurrencies();
     if (!mounted) return false;
-    if (currencies.isEmpty) return true;
-
-    // (العملة، مبدّلات العدّ لكل فئة) — تُملأ بالقيمة الحالية للمخزون.
-    final rows = <(Currency, Map<double, TextEditingController>)>[];
-    for (final c in currencies) {
-      final stock = await CurrencyDenoms.loadStock(c);
-      rows.add((
-        c,
-        {
-          for (final d in CurrencyDenoms.forCurrency(c))
-            d: TextEditingController(text: '${stock[d] ?? 0}'),
-        },
-      ));
-    }
-
-    void disposeRows() {
-      for (final (_, ctrls) in rows) {
-        for (final ctrl in ctrls.values) {
-          ctrl.dispose();
-        }
-      }
-    }
-
-    if (!mounted) return false;
-
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDims.radiusLg),
-        ),
-        title: const Row(
-          children: [
-            Icon(Icons.grid_view_rounded, color: AppColors.brandGreen),
-            SizedBox(width: 8),
-            Text('تسجيل فئات العملات'),
-          ],
-        ),
-        content: SizedBox(
-          width: 560,
-          height: 440,
-          child: Scrollbar(
-            child: ListView(
-              children: [
-                Text(
-                  'أدخل عدد الأوراق المتوفرة من كل فئة في الصندوق لكل عملة.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppUi.textSecondary(dialogContext),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                for (final (currency, ctrls) in rows) ...[
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppUi.sunken(dialogContext),
-                      borderRadius: BorderRadius.circular(AppDims.radius),
-                      border: Border.all(color: AppUi.border(dialogContext)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.brandGreen.withValues(
-                                  alpha: 0.12,
-                                ),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                currency.code,
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: AppColors.brandGreen,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 9),
-                            Expanded(
-                              child: Text(
-                                CurrencyDenoms.displayName(currency),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        for (final entry in ctrls.entries)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 3),
-                            child: Row(
-                              children: [
-                                SizedBox(
-                                  width: 74,
-                                  child: Text(
-                                    CurrencyDenoms.fmtDenom(entry.key),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                                IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  icon: const Icon(
-                                    Icons.remove_circle_outline_rounded,
-                                    size: 18,
-                                    color: AppColors.error,
-                                  ),
-                                  onPressed: () {
-                                    final n =
-                                        int.tryParse(entry.value.text) ?? 0;
-                                    if (n > 0) {
-                                      entry.value.text = '${n - 1}';
-                                    }
-                                  },
-                                ),
-                                SizedBox(
-                                  width: 64,
-                                  child: TextField(
-                                    controller: entry.value,
-                                    textAlign: TextAlign.center,
-                                    keyboardType: TextInputType.number,
-                                    style: const TextStyle(fontSize: 12.5),
-                                    decoration: InputDecoration(
-                                      isDense: true,
-                                      hintText: '0',
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 8,
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          AppDims.radiusSm,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  icon: const Icon(
-                                    Icons.add_circle_outline_rounded,
-                                    size: 18,
-                                    color: AppColors.success,
-                                  ),
-                                  onPressed: () {
-                                    final n =
-                                        int.tryParse(entry.value.text) ?? 0;
-                                    entry.value.text = '${n + 1}';
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.brandGreen,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            icon: const Icon(Icons.check_rounded, size: 18),
-            label: const Text('حفظ الفئات وتفعيل النظام'),
-          ),
-        ],
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DenomsRegistrationPage(db: widget.db),
       ),
     );
-
-    if (saved == true) {
-      for (final (currency, ctrls) in rows) {
-        final counts = <double, int>{};
-        ctrls.forEach((denom, ctrl) {
-          counts[denom] = int.tryParse(ctrl.text.trim()) ?? 0;
-        });
-        await CurrencyDenoms.setStock(currency, counts);
-      }
-    }
-    disposeRows();
-    return saved;
+    return result;
   }
 
   List<Widget> _currenciesSection(BuildContext context) {
