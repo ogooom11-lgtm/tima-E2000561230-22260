@@ -163,17 +163,21 @@ class DeviceSettings {
     await _write(data);
   }
 
-  /// عرض لوحة واتساب كنسبة من المساحة المتاحة (0.30–0.70، افتراضي 0.50).
+  /// عرض لوحة واتساب بالبكسل (320–900، افتراضي 550).
+  ///
+  /// القيم المحفوظة من الإصدارات السابقة كانت نسبة من المساحة (0.30–0.70)،
+  /// وتُحوَّل تلقائياً إلى بكسل حتى لا يتأثر حجم اللوحة بتكبير الشاشة.
   static Future<double> whatsappWidth() async {
     final data = await _read();
     final value = data['whatsappWidth'];
-    final w = value is num ? value.toDouble() : 0.5;
-    return w.clamp(0.30, 0.70);
+    var w = value is num ? value.toDouble() : 550.0;
+    if (w <= 1.5) w = w * 1100; // نسبة قديمة → بكسل تقريبي
+    return w.clamp(320, 900).toDouble();
   }
 
-  static Future<void> saveWhatsappWidth(double value) async {
+  static Future<void> saveWhatsappWidth(double pixels) async {
     final data = await _read();
-    data['whatsappWidth'] = value.clamp(0.30, 0.70);
+    data['whatsappWidth'] = pixels.clamp(320, 900);
     await _write(data);
   }
 

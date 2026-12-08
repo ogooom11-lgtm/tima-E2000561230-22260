@@ -71,7 +71,7 @@ class _HomePageState extends State<HomePage>
   // ---- لوحة واتساب ويب (نصف الشاشة) ----
   bool _whatsOpen = false;
   String _whatsSide = 'right';
-  double _whatsBase = 0.5; // العرض الأساسي المحفوظ
+  double _whatsBase = 550; // العرض الأساسي المحفوظ (بكسل)
   bool _whatsBackground = true;
   bool _whatsHover = true;
   bool _whatsHovered = false; // المؤشر على شريط المرور الخاص بالواتساب
@@ -91,9 +91,9 @@ class _HomePageState extends State<HomePage>
     _splitController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 240),
-      lowerBound: 0.15,
-      upperBound: 0.85,
-      value: 0.5,
+      lowerBound: 220,
+      upperBound: 2000,
+      value: 550,
     );
     DeviceSettings.whatsappSide().then((side) {
       if (mounted) setState(() => _whatsSide = side);
@@ -236,9 +236,9 @@ class _HomePageState extends State<HomePage>
     double target = _whatsBase;
     if (_whatsHover && _whatsOpen) {
       if (_whatsHovered && !_appHovered) {
-        target = (_whatsBase + 0.15).clamp(0.30, 0.78);
+        target = (_whatsBase + 150).clamp(320.0, 1100.0);
       } else if (_appHovered && !_whatsHovered) {
-        target = (_whatsBase - 0.15).clamp(0.22, 0.70);
+        target = (_whatsBase - 150).clamp(280.0, 900.0);
       }
     }
     _splitController.animateTo(
@@ -620,54 +620,64 @@ class _HomePageState extends State<HomePage>
             child: Scaffold(
               body: LayoutBuilder(
                 builder: (context, constraints) {
-                  // عرض اللوحة = نسبة أساسية قابلة للسحب، ومحرك الحركة
-                  // يعيد بناء اللوحة وحدها مع كل إطار — بلا تلعثم.
+                  // عرض اللوحة **بكسل ثابت** لا يتأثر بتكبير/تصغير
+                  // النافذة — يتغيّر بالسحب والمرور فقط.
                   final sidebarW = _sidebarCollapsed
                       ? AppDims.sidebarCollapsedWidth
                       : AppDims.sidebarWidth;
                   final avail =
                       (constraints.maxWidth - sidebarW - _kWhatsDivider)
-                          .clamp(640.0, double.infinity)
+                          .clamp(480.0, double.infinity)
                           .toDouble();
                   final minW = 320.0;
                   final maxW = avail - 340 > minW ? avail - 340 : minW;
 
+                  // في RTL يُقلب ترتيب الصف — نحدد موضع اللوحة الفيزيائي
+                  // صراحة كي يوافق الاسم («اليمين» = يمين الشاشة فعلاً).
+                  final isRtl =
+                      Directionality.of(context) == TextDirection.rtl;
+                  final panelVisualRight = _whatsSide == 'right';
+                  // في RTL يكون العنصر الأول في الصف هو الأيمن بصرياً.
+                  final panelFirst = panelVisualRight == isRtl;
+
                   // نسخة واحدة من اللوحة — يتغيّر عرضها فقط عبر AnimatedBuilder.
-                  final whatsappPanel = WhatsAppPanel(
-                    key: const ValueKey('whats-panel'),
-                    onRight: _whatsSide == 'right',
-                    onClose: _toggleWhats,
-                    onToggleSide: () => _setWhatsSide(
-                      _whatsSide == 'right' ? 'left' : 'right',
+                  final whatsappPanel = MouseRegion(
+                    onEnter: _whatsHover && _whatsOpen
+                        ? (_) => _onSplitHover(
+                            whatsSide: true,
+                            hovering: true,
+                          )
+                        : null,
+                    onExit: _whatsHover && _whatsOpen
+                        ? (_) => _onSplitHover(
+                            whatsSide: true,
+                            hovering: false,
+                          )
+                        : null,
+                    child: WhatsAppPanel(
+                      key: const ValueKey('whats-panel'),
+                      onRight: panelVisualRight,
+                      onClose: _toggleWhats,
+                      onToggleSide: () => _setWhatsSide(
+                        panelVisualRight ? 'left' : 'right',
+                      ),
                     ),
                   );
 
+                  // الشريط الرفيع + مساحة إمساك غير مرئية حوله.
                   final divider = _SplitHoverDivider(
-                    whatsOnRight: _whatsSide == 'right',
-                    onWhatsHover: _whatsHover && _whatsOpen
-                        ? (hovering) => _onSplitHover(
-                            whatsSide: true,
-                            hovering: hovering,
-                          )
-                        : null,
-                    onAppHover: _whatsHover && _whatsOpen
-                        ? (hovering) => _onSplitHover(
-                            whatsSide: false,
-                            hovering: hovering,
-                          )
-                        : null,
                     onDragUpdate: (dx) {
-                      // لوحة على اليمين: السحب لليسار يوسّعها — والعكس.
-                      // التحديث مباشر على المحرك بلا setState = حركة سلسة.
-                      final sign = _whatsSide == 'right' ? -1.0 : 1.0;
+                      // المقبض يتبع المؤشر حرفياً: لوحة يمين → السحب
+                      // لليمين يصغّرها — لوحة يسار → يوسعها.
+                      final sign = panelVisualRight ? -1.0 : 1.0;
                       _splitController.stop();
                       _splitController.value = (_splitController.value +
-                              sign * dx / avail)
-                          .clamp(0.15, 0.85);
+                              sign * dx)
+                          .clamp(220.0, 2000.0);
                     },
                     onDragEnd: () {
-                      // الحفظ عند الإفلات — العرض الأساسي ضمن حدود معقولة.
-                      _whatsBase = _splitController.value.clamp(0.25, 0.75);
+                      // الحفظ عند الإفلات ضمن حدود معقولة.
+                      _whatsBase = _splitController.value.clamp(320.0, 900.0);
                       _splitController.animateTo(
                         _whatsBase,
                         duration: const Duration(milliseconds: 120),
@@ -679,7 +689,7 @@ class _HomePageState extends State<HomePage>
                   final sizedWhatsPanel = AnimatedBuilder(
                     animation: _splitController,
                     builder: (context, _) {
-                      final whatsW = (avail * _splitController.value)
+                      final whatsW = _splitController.value
                           .clamp(minW, maxW)
                           .toDouble();
                       return SizedBox(width: whatsW, child: whatsappPanel);
@@ -687,7 +697,20 @@ class _HomePageState extends State<HomePage>
                   );
 
                   final appContent = Expanded(
-                    child: Column(
+                    child: MouseRegion(
+                      onEnter: _whatsHover && _whatsOpen
+                          ? (_) => _onSplitHover(
+                              whatsSide: false,
+                              hovering: true,
+                            )
+                          : null,
+                      onExit: _whatsHover && _whatsOpen
+                          ? (_) => _onSplitHover(
+                              whatsSide: false,
+                              hovering: false,
+                            )
+                          : null,
+                      child: Column(
                         children: [
                           _WindowsTitleBar(
                             title: title,
@@ -724,11 +747,12 @@ class _HomePageState extends State<HomePage>
                           ),
                         ],
                       ),
+                    ),
                   );
 
                   return Row(
                     children: [
-                      if (_whatsOpen && _whatsSide == 'left') ...[
+                      if (_whatsOpen && panelFirst) ...[
                         sizedWhatsPanel,
                         divider,
                       ],
@@ -743,7 +767,7 @@ class _HomePageState extends State<HomePage>
                         onToggleCollapse: _toggleSidebar,
                       ),
                       appContent,
-                      if (_whatsOpen && _whatsSide == 'right') ...[
+                      if (_whatsOpen && !panelFirst) ...[
                         divider,
                         sizedWhatsPanel,
                       ],
@@ -796,98 +820,48 @@ class _GoHomeIntent extends Intent {
   const _GoHomeIntent();
 }
 
-/// فاصل السحب بين لوحة واتساب والتطبيق: مقبض مركزي أوسع (سهل الإمساك)
-/// وشريطا مرور صغيران قرب الحدّ فقط — المرور يعمل دون حجب نقرات المحتوى.
+/// فاصل السحب بين لوحة واتساب والتطبيق: شريط مرئي رفيع، وحوله
+/// مساحة إمساك غير مرئية تجعل الإمساك به سهلاً دون دقّة مفرطة.
 class _SplitHoverDivider extends StatelessWidget {
-  final bool whatsOnRight;
-  final ValueChanged<bool>? onWhatsHover;
-  final ValueChanged<bool>? onAppHover;
   final ValueChanged<double> onDragUpdate;
   final VoidCallback onDragEnd;
 
-  /// العرض الكلي لمنطقة الفاصل — المرئي منها مقبض السحب فقط.
-  static const double width = 120;
-  static const double _grabWidth = 22;
-  static const double _hoverStrip = 52;
+  /// العرض الكلي لمنطقة الإمساك — المرئي منها الشريط الرفيع فقط.
+  static const double width = 22;
+  static const double _barWidth = 5;
 
   const _SplitHoverDivider({
-    required this.whatsOnRight,
-    required this.onWhatsHover,
-    required this.onAppHover,
     required this.onDragUpdate,
     required this.onDragEnd,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
-      child: Stack(
-        children: [
-          // شريط مرور جانب الواتساب — يوسع اللوحة عند الاقتراب منها.
-          PositionedDirectional(
-            top: 0,
-            bottom: 0,
-            start: whatsOnRight ? width - _hoverStrip : 0,
-            width: _hoverStrip,
-            child: MouseRegion(
-              opaque: false,
-              onEnter: onWhatsHover == null
-                  ? null
-                  : (_) => onWhatsHover!(true),
-              onExit: onWhatsHover == null
-                  ? null
-                  : (_) => onWhatsHover!(false),
-              child: const SizedBox.expand(),
-            ),
-          ),
-          // شريط مرور جانب التطبيق — يوسع التطبيق (ويصغّر اللوحة).
-          PositionedDirectional(
-            top: 0,
-            bottom: 0,
-            start: whatsOnRight ? 0 : width - _hoverStrip,
-            width: _hoverStrip,
-            child: MouseRegion(
-              opaque: false,
-              onEnter: onAppHover == null ? null : (_) => onAppHover!(true),
-              onExit: onAppHover == null ? null : (_) => onAppHover!(false),
-              child: const SizedBox.expand(),
-            ),
-          ),
-          // مقبض السحب المركزي — مساحة إمساك مريحة بدل خط رفيع.
-          Center(
-            child: MouseRegion(
-              cursor: SystemMouseCursors.resizeLeftRight,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onHorizontalDragUpdate: (details) =>
-                    onDragUpdate(details.primaryDelta ?? 0),
-                onHorizontalDragEnd: (_) => onDragEnd(),
-                child: Container(
-                  width: _grabWidth,
-                  height: double.infinity,
-                  margin: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                    color: AppUi.border(context).withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.drag_indicator_rounded,
-                      size: 15,
-                      color: AppUi.textSecondary(context),
-                    ),
-                  ),
-                ),
+    return MouseRegion(
+      cursor: SystemMouseCursors.resizeLeftRight,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragUpdate: (details) =>
+            onDragUpdate(details.primaryDelta ?? 0),
+        onHorizontalDragEnd: (_) => onDragEnd(),
+        child: SizedBox(
+          width: width,
+          height: double.infinity,
+          child: Center(
+            child: Container(
+              width: _barWidth,
+              height: 64,
+              decoration: BoxDecoration(
+                color: AppUi.borderStrong(context).withValues(alpha: 0.8),
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
-
 
 class _ShellRouteObserver extends NavigatorObserver {
   final ValueChanged<String?> onRoute;

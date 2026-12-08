@@ -56,7 +56,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _whatsBackground = true;
   bool _whatsHover = true;
   String _whatsSidePref = 'right';
-  double _whatsWidth = 0.5;
+  double _whatsWidth = 550;
 
   @override
   void initState() {
@@ -1275,11 +1275,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   const Text('العرض', style: TextStyle(fontWeight: FontWeight.w700)),
                   Expanded(
                     child: Slider(
-                      value: _whatsWidth,
-                      min: 0.30,
-                      max: 0.70,
-                      divisions: 8,
-                      label: '${(_whatsWidth * 100).round()}٪',
+                      value: _whatsWidth.clamp(320.0, 900.0),
+                      min: 320,
+                      max: 900,
+                      divisions: 12,
+                      label: '${_whatsWidth.round()} بكسل',
                       onChanged: (v) => setState(() => _whatsWidth = v),
                       onChangeEnd: (v) {
                         DeviceSettings.saveWhatsappWidth(v);
@@ -1288,7 +1288,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ),
                   Text(
-                    '${(_whatsWidth * 100).round()}٪',
+                    '${_whatsWidth.round()} بكسل',
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: AppUi.textSecondary(context),
