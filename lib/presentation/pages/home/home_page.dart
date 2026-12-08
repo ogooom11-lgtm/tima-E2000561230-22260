@@ -644,7 +644,7 @@ class _HomePageState extends State<HomePage>
             autofocus: true,
             child: Scaffold(
               body: MouseRegion(
-                behavior: HitTestBehavior.translucent,
+                hitTestBehavior: HitTestBehavior.translucent,
                 onExit: (_) => _resetWhatsHover(),
                 child: LayoutBuilder(
                 builder: (context, constraints) {

@@ -1359,6 +1359,8 @@ class _SettingsPageState extends State<SettingsPage> {
       }
     }
 
+    if (!mounted) return false;
+
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -1574,6 +1576,7 @@ class _SettingsPageState extends State<SettingsPage> {
             }
             // تحذير قبل الإيقاف: إعادة التفعيل لاحقاً تُلزمه تسجيل الفئات
             // من البداية لكل عملة.
+            if (!mounted) return;
             if (!v) {
               final proceed = await showDialog<bool>(
                 context: context,
