@@ -313,6 +313,18 @@ class CurrencyDenoms {
     await DeviceSettings.writeAll(data);
   }
 
+  /// تعيين مطلق لعدد الأوراق (تسجيل الفئات/الجرد اليدوي).
+  static Future<void> setStock(
+    Currency currency,
+    Map<double, int> counts,
+  ) async {
+    final data = await DeviceSettings.readAll();
+    for (final denom in forCurrency(currency)) {
+      data[billCountKey(currency.id, denom)] = counts[denom] ?? 0;
+    }
+    await DeviceSettings.writeAll(data);
+  }
+
   /// يحذف مخزون الفئات لكل العملات (كل مفاتيح `bill_count_*`) من إعدادات الجهاز.
   /// يُستخدم عند تصفير الأرصدة أو حذف البيانات بالكامل.
   static Future<void> clearAllStock() async {

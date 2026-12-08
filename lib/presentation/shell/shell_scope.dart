@@ -13,6 +13,10 @@ class ShellScope extends InheritedWidget {
   /// يطبّق جانب عرض لوحة واتساب فوراً (اختياري).
   final void Function(String side)? applyWhatsSide;
 
+  /// يعيد قراءة تفضيلات واتساب المحفوظة ويطبّقها فوراً (اختياري) —
+  /// يُستدعى من الإعدادات عند تغيير أي تخصيص للوحة.
+  final VoidCallback? reloadWhatsPrefs;
+
   const ShellScope({
     super.key,
     required this.currentRoute,
@@ -22,6 +26,7 @@ class ShellScope extends InheritedWidget {
     required this.goBack,
     this.openWhatsApp,
     this.applyWhatsSide,
+    this.reloadWhatsPrefs,
     required super.child,
   });
 
