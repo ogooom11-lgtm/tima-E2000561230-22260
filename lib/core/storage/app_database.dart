@@ -4,6 +4,8 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../utils/password_hash.dart';
+
 part 'app_database.g.dart';
 
 /// جدول المستخدمين
@@ -86,7 +88,12 @@ class AppDatabase extends _$AppDatabase {
     },
     onUpgrade: (m, from, to) async {
       if (from < 3) {
-        await m.addColumn(users, users.branch);
+        // عمود branch مطلوب (NOT NULL) بلا قيمة افتراضية في مخطط الجدول؛
+        // إضافته عبر m.addColumn تفشل على SQLite، لذا نستخدم عبارة مخصصة
+        // بقيمة افتراضية حتى تنجح الترقية على قواعد بيانات قديمة.
+        await customStatement(
+          "ALTER TABLE users ADD COLUMN branch TEXT NOT NULL DEFAULT ''",
+        );
       }
       if (from < 4) {
         await m.addColumn(transactions, transactions.status);
@@ -109,11 +116,24 @@ class AppDatabase extends _$AppDatabase {
   Future<User?> getUserByUsername(String username) => (select(
     users,
   )..where((u) => u.username.equals(username))).getSingleOrNull();
-  Future<User?> authenticateUser(String username, String password) =>
-      (select(users)
-            ..where((u) => u.username.equals(username.trim()))
-            ..where((u) => u.password.equals(password)))
-          .getSingleOrNull();
+
+  /// يتحقق من بيانات الدخول.
+  ///
+  /// كلمات المرور مخزّنة مجزّأة بملح (`PasswordHash`)؛ والقديمة منها
+  /// (نص صريح) تُقبل وتُرقّى تلقائياً عند أول دخول ناجح.
+  Future<User?> authenticateUser(String username, String password) async {
+    final user = await getUserByUsername(username.trim());
+    if (user == null) return null;
+    final check = PasswordHash.check(password, user.password);
+    if (!check.ok) return null;
+    if (check.legacy) {
+      // ترقية شفافة: نستبدل النص الصريح بالقيمة المجزّأة فوراً.
+      await (update(users)..where((u) => u.id.equals(user.id))).write(
+        UsersCompanion(password: Value(PasswordHash.encode(password))),
+      );
+    }
+    return user;
+  }
 
   // ---------- Currencies ----------
   Future<int> insertCurrency(CurrenciesCompanion entry) =>

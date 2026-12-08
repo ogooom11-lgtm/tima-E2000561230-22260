@@ -317,9 +317,18 @@ class _PendingRecordsPageState extends State<PendingRecordsPage> {
       );
     }
 
-    final newNote = transaction.note == null || transaction.note!.trim().isEmpty
+    // نزيل طوابع الفئات/التسليم القديمة أولاً (لو وُجدت) ونُبقي نص
+    // المستخدم فقط، تماماً كمنطق التسليم في tx_shared.
+    final cleanBase = transaction.note == null
+        ? ''
+        : transaction.note!
+              .replaceAll(RegExp(r'\[تم التسليم في [^\]]+\]'), '')
+              .replaceAll(RegExp(r'\[فئات المسلم 2: [^\]]+\]'), '')
+              .replaceAll(RegExp(r'\[فئات المسلم: [^\]]+\]'), '')
+              .trim();
+    final newNote = cleanBase.isEmpty
         ? denomLines.join("\n")
-        : "${transaction.note}\n${denomLines.join("\n")}";
+        : "$cleanBase\n${denomLines.join("\n")}";
 
     await _withBusy(transaction.id, () async {
       await widget.db.updateTransaction(

@@ -5,6 +5,7 @@ import '../../../core/services/telegram_notifier.dart';
 import '../../../core/storage/app_database.dart';
 import '../../../core/storage/device_settings.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/password_hash.dart';
 import '../../widgets/app_ui.dart';
 
 /// يظهر مرة واحدة فقط قبل شاشة الدخول، ويعرّف المكتب وأول موظف.
@@ -55,7 +56,7 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
       await widget.db.insertUser(
         UsersCompanion.insert(
           username: _username.text.trim(),
-          password: _password.text,
+          password: PasswordHash.encode(_password.text),
           branch: office,
           role: const drift.Value('user'),
         ),

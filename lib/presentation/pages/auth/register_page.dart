@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 
 import '../../../core/storage/app_database.dart';
+import '../../../core/utils/password_hash.dart';
 import '../../widgets/app_ui.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -62,7 +63,7 @@ class _RegisterPageState extends State<RegisterPage> {
       await widget.db.insertUser(
         UsersCompanion.insert(
           username: _usernameController.text.trim(),
-          password: _passwordController.text,
+          password: PasswordHash.encode(_passwordController.text),
           branch: _selectedOffice!,
           role: const drift.Value("user"),
         ),

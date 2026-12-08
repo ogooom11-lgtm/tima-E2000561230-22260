@@ -8,6 +8,7 @@ import '../../../core/storage/app_database.dart';
 import '../../../core/storage/device_settings.dart';
 import '../../../core/services/app_sound.dart';
 import '../../../core/utils/currency_denoms.dart';
+import '../../../core/utils/password_hash.dart';
 import '../../../core/services/telegram_notifier.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -152,7 +153,7 @@ class _SettingsPageState extends State<SettingsPage> {
       final newPass = controller.text.trim();
       await widget.db.customStatement(
         'UPDATE users SET password = ? WHERE id = ?',
-        [newPass, _currentUser.id],
+        [PasswordHash.encode(newPass), _currentUser.id],
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -395,7 +396,7 @@ class _SettingsPageState extends State<SettingsPage> {
       await widget.db.insertUser(
         UsersCompanion.insert(
           username: usernameController.text.trim(),
-          password: passwordController.text.trim(),
+          password: PasswordHash.encode(passwordController.text.trim()),
           branch: selectedOffice,
           role: const drift.Value('user'),
         ),

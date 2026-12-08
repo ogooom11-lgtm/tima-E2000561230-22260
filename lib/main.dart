@@ -27,9 +27,11 @@ import 'presentation/pages/transactions/add_exchange_page.dart';
 import 'presentation/pages/transactions/add_receive_page.dart';
 import 'presentation/pages/transactions/add_sent_page.dart';
 
+// مقبض قفل النافذة الواحدة — يُحفظ هنا ليبقى حيّاً طوال عمر التطبيق.
 RandomAccessFile? _singleInstanceLock;
 
 Future<bool> _acquireSingleInstanceLock() async {
+  // القفل مقصور على ويندوز؛ بقية المنصات تُشغَّل دائماً.
   if (!Platform.isWindows) return true;
   try {
     final dir = await getApplicationSupportDirectory();
@@ -40,6 +42,7 @@ Future<bool> _acquireSingleInstanceLock() async {
     _singleInstanceLock = lock;
     return true;
   } catch (_) {
+    // نافذة أخرى تملك القفل — نرفض التشغيل.
     return false;
   }
 }
@@ -47,8 +50,6 @@ Future<bool> _acquireSingleInstanceLock() async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!await _acquireSingleInstanceLock()) return;
-  // إبقاء مقبض القفل حيّاً طوال عمر التطبيق.
-  if (_singleInstanceLock == null) return;
   await AppSound.load();
   runApp(TimaApp(db: AppDatabase()));
 }

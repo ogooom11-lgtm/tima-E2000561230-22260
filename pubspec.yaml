@@ -30,6 +30,7 @@ environment:
 dependencies:
   flutter:
       sdk: flutter
+  crypto: ^3.0.3
   drift: ^2.17.0
   drift_flutter: ^0.1.0
   path_provider: ^2.1.2
