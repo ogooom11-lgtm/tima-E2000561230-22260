@@ -142,16 +142,13 @@ class _AddSentPageState extends State<AddSentPage> {
       denomNote = widget.transaction!.note ?? "";
     } else {
       // فئات الحوالة المقبوضة من العميل (تدخل للصندوق)
-      final counts1 = await showDialog<Map<double, int>>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => DenomValidatorDialog(
-          targetAmount: receivedVal,
+      final counts1 = await askDenomCounts(
+      context,
+      targetAmount: receivedVal,
           currency: currency1,
           title: "تفصيل فئات الحوالة المستلمة من العميل",
           mode: DenomDialogMode.inflow,
-        ),
-      );
+    );
       if (counts1 == null) return; // تراجع المستخدم
 
       // فئات الأجور والعمولة — تُضاف للصندوق هي أيضاً مع تحديد فئاتها.
@@ -159,16 +156,13 @@ class _AddSentPageState extends State<AddSentPage> {
       Map<double, int>? feeCounts;
       if (feesVal > 0) {
         if (!mounted) return;
-        feeCounts = await showDialog<Map<double, int>>(
-          context: context,
-          barrierDismissible: false,
-          builder: (_) => DenomValidatorDialog(
-            targetAmount: feesVal,
+        feeCounts = await askDenomCounts(
+      context,
+      targetAmount: feesVal,
             currency: feesCur,
             title: "تفصيل فئات الأجور والعمولة",
             mode: DenomDialogMode.inflow,
-          ),
-        );
+    );
         if (feeCounts == null) return; // تراجع المستخدم
       }
 

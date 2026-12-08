@@ -21,6 +21,101 @@ class ReceiptPrintRequest {
   });
 }
 
+/// حوار اختيار الطابعة لأول طباعة — يُعتمد الاختيار ويُحفظ في الإعدادات.
+///
+/// يعيد اسم الطابعة المختارة، أو `null` إذا ألغى المستخدم (تُلغى الطباعة).
+Future<String?> showFirstPrinterPicker(
+  BuildContext context,
+  List<Printer> printers,
+) {
+  return showDialog<String>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDims.radiusLg),
+          side: BorderSide(color: AppUi.border(ctx)),
+        ),
+        icon: Icon(
+          Icons.print_rounded,
+          color: AppUi.tone(ctx, AppColors.brandGreen),
+          size: 30,
+        ),
+        title: const Text('اختيار الطابعة'),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'لم يتم اختيار طابعة بعد — اختر طابعة الإيصالات، وسنعتمد اختيارك للمرات القادمة.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppUi.textSecondary(ctx),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 280),
+                child: Scrollbar(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: printers.length,
+                    itemBuilder: (_, i) {
+                      final p = printers[i];
+                      final isDefault = p.isDefault;
+                      return ListTile(
+                        leading: Icon(
+                          isDefault
+                              ? Icons.print_rounded
+                              : Icons.local_printshop_outlined,
+                          color: isDefault
+                              ? AppUi.tone(ctx, AppColors.brandGreen)
+                              : AppUi.textSecondary(ctx),
+                        ),
+                        title: Text(
+                          p.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        subtitle: Text(
+                          [p.model, p.location]
+                              .where((s) => s != null && s.isNotEmpty)
+                              .join(' • '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppDims.radiusSm),
+                        ),
+                        onTap: () => Navigator.pop(ctx, p.name),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, null),
+            child: const Text('إلغاء الطباعة'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// مسار الطباعة الكامل: يقرأ الإعدادات، يفتح نافذة الخيارات والعدّاد،
 /// ثم يُرسل الإيصال إلى الطابعة المعتمدة.
 ///
@@ -30,7 +125,7 @@ Future<void> printDeliveryReceipt(
   DeliveryReceiptData data,
 ) async {
   try {
-    final settings = await ReceiptSettings.load();
+    var settings = await ReceiptSettings.load();
     var receipt = data;
     if (receipt.officeName.isEmpty) {
       receipt = receipt.copyWith(
@@ -39,6 +134,15 @@ Future<void> printDeliveryReceipt(
     }
     final printers = await DeliveryReceiptService.availablePrinters();
     if (!context.mounted) return;
+
+    // أول طباعة بلا طابعة معتمدة: نطلب اختيار الطابعة ونحفظها.
+    if (settings.printerName == null && printers.isNotEmpty) {
+      final chosen = await showFirstPrinterPicker(context, printers);
+      if (chosen == null) return;
+      settings = settings.copyWith(printerName: chosen);
+      await settings.save();
+      if (!context.mounted) return;
+    }
 
     final request = await showReceiptPrintDialog(
       context,
@@ -218,6 +322,13 @@ class _ReceiptPrintSheetState extends State<ReceiptPrintSheet>
   void _restartCountdown() {
     if (!_settings.autoPrint || _done) return;
     _countdown.forward(from: 0);
+  }
+
+  /// إيقاف العدّاد نهائياً (يبقى متوقفاً حتى يُستأنف يدوياً) — يُستخدم
+  /// عند لمس «اختيار الطابعة» كي لا تُطبع الحركة إلى طابعة غير مقصودة.
+  void _stopCountdown() {
+    if (_done || !_countdown.isAnimating) return;
+    setState(() => _countdown.stop());
   }
 
   void _togglePause() {
@@ -590,7 +701,11 @@ class _ReceiptPrintSheetState extends State<ReceiptPrintSheet>
     final isDefault =
         _printerName != null && _printerName == _settings.printerName;
 
-    return Row(
+    // أي تفاعل مع اختيار الطابعة يوقف العدّاد فوراً (حماية من الطباعة
+    // إلى طابعة غير مقصودة أثناء العد التنازلي).
+    return Listener(
+      onPointerDown: (_) => _stopCountdown(),
+      child: Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
@@ -618,7 +733,6 @@ class _ReceiptPrintSheetState extends State<ReceiptPrintSheet>
             ],
             onChanged: (value) {
               setState(() => _printerName = value);
-              _restartCountdown();
             },
           ),
         ),
@@ -652,6 +766,7 @@ class _ReceiptPrintSheetState extends State<ReceiptPrintSheet>
           ),
         ),
       ],
+      ),
     );
   }
 

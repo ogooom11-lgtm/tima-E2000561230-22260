@@ -166,32 +166,26 @@ class _AddReceivePageState extends State<AddReceivePage> {
       denomNote = widget.transaction!.note ?? "";
     } else {
       // 1. فئات المقبوضات (تدخل للصندوق)
-      counts1 = await showDialog<Map<double, int>>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => DenomValidatorDialog(
-          targetAmount: amountVal,
+      counts1 = await askDenomCounts(
+      context,
+      targetAmount: amountVal,
           currency: currency1,
           title: "تفصيل فئات المقبوضات (المبلغ 1)",
           mode: DenomDialogMode.inflow,
-        ),
-      );
+    );
       if (counts1 == null) return; // تراجع المستخدم
 
       // 2. مبلغ ثانٍ اختياري
       if (_showSecondAmount && amount2Val != null && currency2Val != null) {
         currency2 = _currencies.firstWhere((c) => c.id == currency2Val);
         if (!mounted) return;
-        counts2 = await showDialog<Map<double, int>>(
-          context: context,
-          barrierDismissible: false,
-          builder: (_) => DenomValidatorDialog(
-            targetAmount: amount2Val,
+        counts2 = await askDenomCounts(
+      context,
+      targetAmount: amount2Val,
             currency: currency2!,
             title: "تفصيل فئات المقبوضات الثانية (المبلغ 2)",
             mode: DenomDialogMode.inflow,
-          ),
-        );
+    );
         if (counts2 == null) return; // تراجع المستخدم
       }
 

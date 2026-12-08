@@ -4,14 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'core/services/app_sound.dart';
+import 'core/services/telegram_notifier.dart';
 import 'core/storage/app_database.dart';
 import 'core/storage/device_settings.dart';
 import 'core/theme/app_theme.dart';
 import 'presentation/pages/auth/login_page.dart';
 import 'presentation/pages/auth/register_page.dart';
-import 'presentation/pages/cashbox/add_currency_page.dart';
 import 'presentation/pages/cashbox/cashbox_page.dart';
 import 'presentation/pages/cashbox/currency_detail_page.dart';
+import 'presentation/pages/cashbox/currency_editor_page.dart';
 import 'presentation/pages/home/home_page.dart';
 import 'presentation/pages/records/records_page.dart';
 import 'presentation/pages/records/pending_records_page.dart';
@@ -51,6 +52,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!await _acquireSingleInstanceLock()) return;
   await AppSound.load();
+  // دماغ بوت تيليغرام يعمل صامتاً في الخلفية (يرسل رمز الربط تلقائياً).
+  TelegramBotBrain.start();
   runApp(TimaApp(db: AppDatabase()));
 }
 
@@ -192,7 +195,7 @@ class _TimaAppState extends State<TimaApp> {
         }
         break;
       case '/add_currency':
-        page = AddCurrencyPage(db: widget.db);
+        page = CurrencyEditorPage(db: widget.db);
         break;
       case '/daily_report':
         page = DailyReportPage(db: widget.db);

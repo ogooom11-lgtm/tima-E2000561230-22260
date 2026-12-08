@@ -203,7 +203,7 @@ class DeliveryReceiptService {
     }
 
     try {
-      final data = await rootBundle.load('assets/images/tima_logo.png');
+      final data = await rootBundle.load('assets/images/app_icon.png');
       return data.buffer.asUint8List();
     } catch (_) {
       return null;

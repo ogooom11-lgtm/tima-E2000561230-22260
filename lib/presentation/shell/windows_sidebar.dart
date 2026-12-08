@@ -82,12 +82,6 @@ const List<ShellNavGroup> kShellNavGroups = [
         icon: Icons.hourglass_empty_rounded,
         selectedIcon: Icons.hourglass_full_rounded,
       ),
-      ShellDestination(
-        route: '/import_pending',
-        label: 'استيراد معلقة',
-        icon: Icons.upload_file_outlined,
-        selectedIcon: Icons.upload_file_rounded,
-      ),
     ],
   ),
   ShellNavGroup(
@@ -112,12 +106,6 @@ const List<ShellNavGroup> kShellNavGroups = [
         selectedIcon: Icons.fact_check_rounded,
       ),
       ShellDestination(
-        route: '/office_setup',
-        label: 'إعداد المكتب',
-        icon: Icons.storefront_outlined,
-        selectedIcon: Icons.storefront_rounded,
-      ),
-      ShellDestination(
         route: '/add_currency',
         label: 'إضافة عملة',
         icon: Icons.add_card_outlined,
@@ -128,6 +116,12 @@ const List<ShellNavGroup> kShellNavGroups = [
   ShellNavGroup(
     title: 'النظام',
     items: [
+      ShellDestination(
+        route: '/whatsapp',
+        label: 'واتساب ويب',
+        icon: Icons.chat_outlined,
+        selectedIcon: Icons.chat_rounded,
+      ),
       ShellDestination(
         route: '/settings',
         label: 'الإعدادات',

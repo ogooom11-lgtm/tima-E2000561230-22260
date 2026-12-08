@@ -9,11 +9,13 @@ import '../../../core/storage/device_settings.dart';
 import '../../../core/services/app_sound.dart';
 import '../../../core/utils/currency_denoms.dart';
 import '../../../core/utils/password_hash.dart';
+import '../../../core/services/telegram_config.dart';
 import '../../../core/services/telegram_notifier.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../widgets/app_ui.dart';
 import '../../widgets/receipt_settings_card.dart';
+import '../cashbox/currency_editor_page.dart';
 
 class SettingsPage extends StatefulWidget {
   final AppDatabase db;
@@ -45,6 +47,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _alertsEnabled = true;
   bool _alertEmptyDenom = true;
   bool _alertViaTg = false;
+  bool _denomsEnabled = true;
   final Map<int, TextEditingController> _minCtrl = {};
 
   @override
@@ -68,12 +71,14 @@ class _SettingsPageState extends State<SettingsPage> {
     final enabled = await DeviceSettings.alertsEnabled();
     final empty = await DeviceSettings.alertOnEmptyDenom();
     final tg = await DeviceSettings.alertViaTelegram();
+    final denoms = await DeviceSettings.denomsEnabled();
     final mins = await DeviceSettings.allMinBalances();
     if (!mounted) return;
     setState(() {
       _alertsEnabled = enabled;
       _alertEmptyDenom = empty;
       _alertViaTg = tg;
+      _denomsEnabled = denoms;
       for (final c in _minCtrl.values) {
         c.dispose();
       }
@@ -163,144 +168,17 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  // --- Currencies Management Actions (Updated with Denominations!) ---
+  // --- Currencies Management Actions ---
+  /// الإضافة والتعديل تمرّان عبر صفحة مخصّصة أنيقة بدل الحوار المزدحم.
   Future<void> _addOrEditCurrency({Currency? currency}) async {
-    final isEdit = currency != null;
-
-    String initialName = "";
-    String initialDenoms = "";
-    if (isEdit && currency.name != null) {
-      final parts = currency.name!.split('|');
-      initialName = parts.first;
-      if (parts.length > 1) {
-        initialDenoms = parts[1];
-      }
-    } else if (isEdit) {
-      initialName = currency.name ?? "";
-    }
-
-    final codeController = TextEditingController(
-      text: isEdit ? currency.code : "",
-    );
-    final nameController = TextEditingController(text: initialName);
-    final rateController = TextEditingController(
-      text: isEdit ? currency.rate.toString() : "1.0",
-    );
-    final denomsController = TextEditingController(text: initialDenoms);
-    final formKey = GlobalKey<FormState>();
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(isEdit ? "تعديل العملة والفئات" : "إضافة عملة وفئات جديدة"),
-        content: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: codeController,
-                  decoration: const InputDecoration(
-                    labelText: "رمز العملة (مثل: USD, SYP)",
-                  ),
-                  validator: (v) =>
-                      v == null || v.trim().isEmpty ? "مطلوب" : null,
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: nameController,
-                  decoration: const InputDecoration(
-                    labelText: "اسم العملة الكامل بالعربي",
-                  ),
-                  validator: (v) =>
-                      v == null || v.trim().isEmpty ? "مطلوب" : null,
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: rateController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(
-                    labelText: "سعر الصرف الافتراضي",
-                  ),
-                  validator: (v) => v == null || double.tryParse(v) == null
-                      ? "أدخل رقمًا صالحًا"
-                      : null,
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: denomsController,
-                  decoration: const InputDecoration(
-                    labelText: "الفئات الورقية (مفصولة بفاصلة ,)",
-                    hintText: "مثال: 500, 200, 100, 50",
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text("إلغاء"),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(context, true);
-              }
-            },
-            child: Text(isEdit ? "تعديل" : "إضافة"),
-          ),
-        ],
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            CurrencyEditorPage(db: widget.db, currency: currency),
       ),
     );
-
-    if (confirmed == true) {
-      final code = codeController.text.trim().toUpperCase();
-      final name = nameController.text.trim();
-      final rate = double.parse(rateController.text.trim());
-      var denoms = denomsController.text.trim();
-
-      if (denoms.isEmpty) {
-        // افتراضيات من سجلّ العملات المركزي بدل قيم مكرّرة هنا.
-        denoms = CurrencyDenoms.defaultsTextForCode(code);
-      }
-
-      final combinedNameAndDenoms = "$name|$denoms";
-
-      if (isEdit) {
-        await widget.db.updateCurrency(
-          currency.id,
-          CurrenciesCompanion(
-            code: drift.Value(code),
-            name: drift.Value(combinedNameAndDenoms),
-            rate: drift.Value(rate),
-          ),
-        );
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("تم تعديل العملة وفئاتها الورقية بنجاح"),
-          ),
-        );
-      } else {
-        await widget.db.insertCurrency(
-          CurrenciesCompanion.insert(
-            code: code,
-            name: drift.Value(combinedNameAndDenoms),
-            rate: drift.Value(rate),
-          ),
-        );
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("تم إضافة العملة وحفظ فئاتها الورقية")),
-        );
-      }
-      _refreshData();
-    }
+    if (changed == true) _refreshData();
   }
 
   Future<void> _deleteCurrency(Currency currency) async {
@@ -444,97 +322,6 @@ class _SettingsPageState extends State<SettingsPage> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text("تم حذف حساب المستخدم")));
-      _refreshData();
-    }
-  }
-
-  // --- Admin actions: Offices Management ---
-  // الدالتان محفوظتان لإعادة تفعيل إدارة المكاتب لاحقاً.
-  // ignore: unused_element
-  Future<void> _addNewOfficeByAdmin() async {
-    final controller = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("إضافة مكتب عمل جديد في سوريا"),
-        content: Form(
-          key: formKey,
-          child: TextFormField(
-            controller: controller,
-            decoration: const InputDecoration(
-              labelText: "اسم المكتب / الفرع الجديد",
-            ),
-            validator: (v) => v == null || v.trim().isEmpty ? "مطلوب" : null,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text("إلغاء"),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(context, true);
-              }
-            },
-            child: const Text("إضافة المكتب"),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true) {
-      final officeName = controller.text.trim();
-      try {
-        await widget.db.addOffice(officeName);
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("تم إضافة مكتب العمل بنجاح")),
-        );
-      } catch (_) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("هذا المكتب موجود بالفعل في قاعدة البيانات!"),
-          ),
-        );
-      }
-      _refreshData();
-    }
-  }
-
-  // ignore: unused_element
-  Future<void> _deleteOfficeByAdmin(String officeName) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("حذف مكتب العمل"),
-        content: Text(
-          "هل أنت متأكد من حذف مكتب ($officeName) نهائيًا من قاعدة البيانات؟",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text("إلغاء"),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text("حذف"),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true) {
-      await widget.db.deleteOffice(officeName);
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("تم حذف مكتب العمل")));
       _refreshData();
     }
   }
@@ -693,54 +480,161 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  /// ربط بوت تيليغرام برمز التحقق فقط — رمز البوت مدمج مشفَّراً في الكود،
+  /// ورقم المحادثة لا يُطلب أبداً: يرسله البوت تلقائياً عند كتابة /start.
   Future<void> _configureTelegram() async {
-    final token = TextEditingController(
-      text: await DeviceSettings.telegramBotToken() ?? '',
-    );
-    final chatId = TextEditingController(
-      text: await DeviceSettings.telegramChatId() ?? '',
-    );
+    final codeController = TextEditingController();
+    final linked = await TelegramNotifier.isConfigured();
     if (!mounted) return;
-    final saved = await showDialog<bool>(
+
+    var busy = false;
+    await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('ربط بوت تيليغرام'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: token,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'رمز البوت'),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDims.radiusLg),
+          ),
+          title: Row(
+            children: [
+              const Icon(Icons.telegram_rounded, color: AppColors.info),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('ربط بوت تيليغرام')),
+              if (linked)
+                const TimaStatusPill(
+                  label: 'مربوط ✓',
+                  color: AppColors.success,
+                  icon: Icons.check_circle_rounded,
+                ),
+            ],
+          ),
+          content: SizedBox(
+            width: 460,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // صورة QR + الرابط المباشر للبوت.
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppUi.sunken(dialogContext),
+                    borderRadius: BorderRadius.circular(AppDims.radius),
+                    border: Border.all(color: AppUi.border(dialogContext)),
+                  ),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.asset(
+                          TelegramConfig.qrAsset,
+                          width: 132,
+                          height: 132,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'امسح الرمز أو افتح الرابط',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppUi.textPrimary(dialogContext),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            SelectableText(
+                              TelegramConfig.botLink,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.info,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              '1) افتح البوت واكتب /start\n'
+                              '2) سيرسل لك «رمز الربط» تلقائياً\n'
+                              '3) ألصقه في خانة رمز التحقق',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                height: 1.7,
+                                color: AppUi.textSecondary(dialogContext),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: codeController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'رمز التحقق',
+                    hintText: 'ألصق رمز الربط الذي أرسله البوت',
+                    prefixIcon: Icon(Icons.password_rounded),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: chatId,
-              decoration: const InputDecoration(labelText: 'معرّف المحادثة'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.pop(dialogContext),
+              child: const Text('إغلاق'),
+            ),
+            FilledButton.icon(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      setDialogState(() => busy = true);
+                      final ok = await TelegramNotifier.linkWithCode(
+                        codeController.text,
+                      );
+                      if (!dialogContext.mounted) return;
+                      setDialogState(() => busy = false);
+                      if (ok) {
+                        Navigator.pop(dialogContext);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('تم ربط البوت بنجاح ✓'),
+                            backgroundColor: AppColors.success,
+                          ),
+                        );
+                        _refreshData();
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'تعذر الربط — تأكد من نسخ رمز الربط كاملاً',
+                            ),
+                            backgroundColor: AppColors.error,
+                          ),
+                        );
+                      }
+                    },
+              icon: busy
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.link_rounded, size: 18),
+              label: const Text('ربط'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('حفظ الربط'),
-          ),
-        ],
       ),
     );
-    if (saved != true) return;
-    await DeviceSettings.saveTelegramConfig(
-      token: token.text,
-      chatId: chatId.text,
-    );
+    codeController.dispose();
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('تم حفظ إعدادات تيليغرام')));
+    _refreshData();
   }
 
   static const List<(IconData, String)> _sections = [
@@ -750,7 +644,6 @@ class _SettingsPageState extends State<SettingsPage> {
     (Icons.receipt_long_rounded, 'الإيصال والطباعة'),
     (Icons.currency_exchange_rounded, 'العملات والفئات'),
     (Icons.supervised_user_circle_rounded, 'حسابات الموظفين'),
-    (Icons.storefront_rounded, 'المكاتب والفروع'),
     (Icons.settings_backup_restore_rounded, 'البيانات والنسخ'),
     (Icons.info_rounded, 'حول التطبيق'),
   ];
@@ -933,10 +826,8 @@ class _SettingsPageState extends State<SettingsPage> {
       case 5:
         return _usersSection(context);
       case 6:
-        return _officesSection(context);
-      case 7:
         return _dataSection(context);
-      case 8:
+      case 7:
         return _aboutSection(context);
       default:
         return _accountSection(context);
@@ -1268,6 +1159,38 @@ class _SettingsPageState extends State<SettingsPage> {
         'إضافة وتعديل وحذف العملات وفئاتها الورقية',
       ),
       Card(
+        child: SwitchListTile(
+          secondary: Icon(
+            Icons.grid_view_rounded,
+            color: _denomsEnabled ? AppColors.brandGreen : AppColors.neutral500,
+          ),
+          title: const Text(
+            'نظام الفئات',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          subtitle: Text(
+            _denomsEnabled
+                ? 'مفعّل — تُطلب فئات الأوراق مع كل حركة وتُرصد في الصندوق'
+                : 'موقوف — تُسجَّل الحركات مباشرة دون حوار الفئات أو مخزون الأوراق',
+          ),
+          value: _denomsEnabled,
+          onChanged: (v) async {
+            await DeviceSettings.setDenomsEnabled(v);
+            if (mounted) {
+              setState(() => _denomsEnabled = v);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    v ? 'تم تفعيل نظام الفئات' : 'تم إيقاف نظام الفئات',
+                  ),
+                ),
+              );
+            }
+          },
+        ),
+      ),
+      const SizedBox(height: 10),
+      Card(
         child: Column(
           children: [
             ListTile(
@@ -1421,27 +1344,6 @@ class _SettingsPageState extends State<SettingsPage> {
               },
             ),
           ],
-        ),
-      ),
-    ];
-  }
-
-  List<Widget> _officesSection(BuildContext context) {
-    return [
-      _sectionHeader(
-        context,
-        Icons.storefront_rounded,
-        'المكاتب والفروع',
-        'إضافة وحذف مكاتب العمل',
-      ),
-      // إدارة المكاتب معطّلة حالياً بقرار سابق — دوالها محفوظة في الأعلى.
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(
-            'إدارة المكاتب معطّلة حالياً.',
-            style: TextStyle(color: AppUi.textSecondary(context)),
-          ),
         ),
       ),
     ];

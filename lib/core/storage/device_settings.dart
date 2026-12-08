@@ -108,6 +108,34 @@ class DeviceSettings {
     await _write(data);
   }
 
+  // --- نظام الفئات (تفعيل/إيقاف) ---
+  /// نظام الفئات مفعّل افتراضياً؛ الإيقاف يلغي حوار الفئات والتنبيهات.
+  static Future<bool> denomsEnabled() async {
+    final data = await _read();
+    final value = data['denomsEnabled'];
+    return value is bool ? value : true;
+  }
+
+  static Future<void> setDenomsEnabled(bool value) async {
+    final data = await _read();
+    data['denomsEnabled'] = value;
+    await _write(data);
+  }
+
+  // --- لوحة واتساب ويب ---
+  /// جانب عرض لوحة واتساب: 'right' (افتراضي) أو 'left'.
+  static Future<String> whatsappSide() async {
+    final data = await _read();
+    final value = data['whatsappSide'];
+    return value == 'left' ? 'left' : 'right';
+  }
+
+  static Future<void> saveWhatsappSide(String side) async {
+    final data = await _read();
+    data['whatsappSide'] = side == 'left' ? 'left' : 'right';
+    await _write(data);
+  }
+
   // --- Sound preference ---
   /// أصوات التطبيق مفعّلة افتراضياً ما لم يكتمها المستخدم.
   static Future<bool> getSoundEnabled() async {

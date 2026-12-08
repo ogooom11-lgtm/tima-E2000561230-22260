@@ -150,31 +150,25 @@ class _AddExchangePageState extends State<AddExchangePage> {
         oldEffects[currencyFrom.id]?.counts,
       );
       if (!mounted) return;
-      final countsFrom = await showDialog<Map<double, int>>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => DenomValidatorDialog(
-          targetAmount: amountFromVal,
+      final countsFrom = await askDenomCounts(
+      context,
+      targetAmount: amountFromVal,
           currency: currencyFrom,
           title: "تفصيل فئات المبلغ المسلم (الصادر من الصندوق)",
           mode: DenomDialogMode.outflow,
           availableStock: availFrom,
-        ),
-      );
+    );
       if (countsFrom == null) return; // تراجع المستخدم
 
       // 2. فئات الوارد — بدون قيد مخزون (تدخل للصندوق)
       if (!mounted) return;
-      final countsTo = await showDialog<Map<double, int>>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => DenomValidatorDialog(
-          targetAmount: amountToVal,
+      final countsTo = await askDenomCounts(
+      context,
+      targetAmount: amountToVal,
           currency: currencyTo,
           title: "تفصيل فئات المبلغ المستلم (الوارد للصندوق)",
           mode: DenomDialogMode.inflow,
-        ),
-      );
+    );
       if (countsTo == null) return; // تراجع المستخدم
 
       denomNote =

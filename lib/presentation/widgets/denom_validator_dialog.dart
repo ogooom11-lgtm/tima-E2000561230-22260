@@ -2,10 +2,41 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/storage/app_database.dart';
+import '../../core/storage/device_settings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_denoms.dart';
 import 'app_ui.dart';
+
+/// يجمع فئات الحركة عبر `DenomValidatorDialog`، مع احترام مفتاح
+/// «نظام الفئات» في الإعدادات: عند إيقاف النظام تُرجع فارغة فوراً دون
+/// عرض أي حوار (وتُسجَّل الحركة بلا فئات وبلا أثر على المخزون).
+Future<Map<double, int>?> askDenomCounts(
+  BuildContext context, {
+  required double targetAmount,
+  required Currency currency,
+  required String title,
+  required DenomDialogMode mode,
+  Map<double, int>? availableStock,
+  Map<double, int>? initialCounts,
+  bool requireMatch = true,
+}) async {
+  if (!await DeviceSettings.denomsEnabled()) return <double, int>{};
+  if (!context.mounted) return null;
+  return showDialog<Map<double, int>>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => DenomValidatorDialog(
+      targetAmount: targetAmount,
+      currency: currency,
+      title: title,
+      mode: mode,
+      availableStock: availableStock,
+      initialCounts: initialCounts,
+      requireMatch: requireMatch,
+    ),
+  );
+}
 
 /// حوار جرد/مطابقة الفئات — إدخال بالكتابة + أزرار ± + تعبئة تلقائية.
 ///

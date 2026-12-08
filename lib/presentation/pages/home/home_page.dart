@@ -8,18 +8,20 @@ import '../../../core/storage/app_database.dart';
 import '../../../core/storage/device_settings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/cash_alerts.dart';
 import '../../../core/utils/cashbox_balance.dart';
 import '../../../core/utils/currency_denoms.dart';
 import '../records/transaction_row.dart';
 import '../records/tx_shared.dart';
 import '../../shell/shell_scope.dart';
+import '../../shell/whatsapp_panel.dart';
 import '../../shell/windows_sidebar.dart';
 import '../../widgets/app_ui.dart';
 import '../../widgets/quick_action_rail.dart';
 import '../../../core/services/app_sound.dart';
-import '../cashbox/add_currency_page.dart';
 import '../cashbox/cashbox_page.dart';
 import '../cashbox/currency_detail_page.dart';
+import '../cashbox/currency_editor_page.dart';
 import '../records/import_pending_page.dart';
 import '../records/pending_records_page.dart';
 import '../records/reconciliation_page.dart';
@@ -61,13 +63,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   // ---- التحديث التلقائي وتنبيهات الصندوق ----
   Timer? _autoTimer;
-  List<_CashAlert> _activeAlerts = [];
+  List<CashAlert> _activeAlerts = [];
   final Set<String> _notifiedAlertKeys = {};
   bool _checkingAlerts = false;
+
+  // ---- لوحة واتساب ويب (نصف الشاشة) ----
+  bool _whatsOpen = false;
+  String _whatsSide = 'right';
 
   @override
   void initState() {
     super.initState();
+    DeviceSettings.whatsappSide().then((side) {
+      if (mounted) setState(() => _whatsSide = side);
+    });
     WidgetsBinding.instance.addObserver(this);
     _autoTimer =
         Timer.periodic(const Duration(seconds: 30), (_) => _autoRefresh());
@@ -93,9 +102,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _checkAlerts();
   }
 
-  static String _fmtNum(double d) =>
-      d == d.roundToDouble() ? d.toStringAsFixed(0) : d.toStringAsFixed(2);
-
   /// يفحص الأرصدة والفئات مقابل حدود التنبيه المحفوظة بالإعدادات.
   Future<void> _checkAlerts() async {
     if (_checkingAlerts) return;
@@ -108,51 +114,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         }
         return;
       }
+      // التقييم الموحّد: سالب / منخفض / مخاطر المعلّقات / فئة نافدة
+      // (الفئات النافدة تُحسب فقط عند تفعيل نظام الفئات).
       final balances = await CashboxBalanceCalculator.calculate(widget.db);
-      final minBals = await DeviceSettings.allMinBalances();
-      final watchEmpty = await DeviceSettings.alertOnEmptyDenom();
-
-      final alerts = <_CashAlert>[];
-      for (final s in balances.values) {
-        final id = s.currency.id;
-        final code = s.currency.code;
-        if (s.currentTotal < 0) {
-          alerts.add(
-            _CashAlert(
-              key: 'neg-$id',
-              severe: true,
-              title: 'رصيد سالب — $code',
-              message:
-                  'رصيد الصندوق أصبح بالسالب: ${s.currentTotal.toStringAsFixed(2)}',
-            ),
-          );
-        }
-        final min = minBals[id] ?? 0;
-        if (min > 0 && s.currentTotal < min) {
-          alerts.add(
-            _CashAlert(
-              key: 'low-$id',
-              title: 'رصيد منخفض — $code',
-              message:
-                  'الرصيد ${s.currentTotal.toStringAsFixed(2)} نزل تحت الحد ${_fmtNum(min)}',
-            ),
-          );
-        }
-        if (watchEmpty) {
-          final stock = await CurrencyDenoms.loadStock(s.currency);
-          stock.forEach((d, c) {
-            if (c <= 0) {
-              alerts.add(
-                _CashAlert(
-                  key: 'denom-$id-$d',
-                  title: 'فئة نافدة — $code',
-                  message: 'الفئة ${_fmtNum(d)} نفدت من الصندوق',
-                ),
-              );
-            }
-          });
-        }
-      }
+      final alerts = await CashAlerts.evaluate(widget.db, balances);
 
       final fresh = alerts
           .where((a) => !_notifiedAlertKeys.contains(a.key))
@@ -169,7 +134,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ..showSnackBar(
             SnackBar(
               content: Text('⚠️ ${first.title}: ${first.message}$more'),
-              backgroundColor: AppColors.warning,
+              backgroundColor: first.severe ? AppColors.error : AppColors.warning,
               behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 6),
             ),
@@ -189,6 +154,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     } finally {
       _checkingAlerts = false;
     }
+  }
+
+  // ---- لوحة واتساب ويب ----
+
+  void _toggleWhats() {
+    setState(() => _whatsOpen = !_whatsOpen);
+  }
+
+  void _setWhatsSide(String side) {
+    setState(() => _whatsSide = side);
+    DeviceSettings.saveWhatsappSide(side);
   }
 
   Future<void> _openAlerts() async {
@@ -435,7 +411,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         }
         break;
       case '/add_currency':
-        page = AddCurrencyPage(db: widget.db);
+        page = CurrencyEditorPage(db: widget.db);
         break;
       case '/daily_report':
         page = DailyReportPage(
@@ -530,10 +506,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: Scaffold(
               body: Row(
                 children: [
+                  // لوحة واتساب ويب — نصف الشاشة يميناً أو يساراً حسب
+                  // اختيار المستخدم، والتطبيق يبقى يعمل في النصف الآخر.
+                  if (_whatsOpen && _whatsSide == 'left')
+                    Expanded(
+                      child: WhatsAppPanel(
+                        key: const ValueKey('whats-panel'),
+                        onRight: false,
+                        onClose: _toggleWhats,
+                        onToggleSide: () => _setWhatsSide('right'),
+                      ),
+                    ),
                   WindowsSidebar(
                     user: widget.user,
                     selectedRoute: _selectedRoute,
-                    onSelect: _openRoot,
+                    onSelect: (route) => route == '/whatsapp'
+                        ? _toggleWhats()
+                        : _openRoot(route),
                     onLogout: _logout,
                     collapsed: _sidebarCollapsed,
                     onToggleCollapse: _toggleSidebar,
@@ -572,6 +561,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       ],
                     ),
                   ),
+                  if (_whatsOpen && _whatsSide == 'right')
+                    Expanded(
+                      child: WhatsAppPanel(
+                        key: const ValueKey('whats-panel'),
+                        onRight: true,
+                        onClose: _toggleWhats,
+                        onToggleSide: () => _setWhatsSide('left'),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -594,20 +592,6 @@ class _GoHomeIntent extends Intent {
   const _GoHomeIntent();
 }
 
-/// تنبيه صندوق واحد (رصيد سالب / رصيد منخفض / فئة نافدة).
-class _CashAlert {
-  final String key;
-  final bool severe;
-  final String title;
-  final String message;
-
-  const _CashAlert({
-    required this.key,
-    this.severe = false,
-    required this.title,
-    required this.message,
-  });
-}
 
 class _ShellRouteObserver extends NavigatorObserver {
   final ValueChanged<String?> onRoute;
@@ -1033,9 +1017,9 @@ class _DashboardPageState extends State<DashboardPage>
   }
 
   /// يرنّ مرة واحدة لكل مجموعة تنبيهات جديدة.
-  void _announceWarnings(List<CurrencyCashSummary> warnings) {
+  void _announceWarnings(List<CashAlert> warnings) {
     if (warnings.isEmpty) return;
-    final key = warnings.map((w) => w.currency.code).join(',');
+    final key = warnings.map((w) => w.key).join(',');
     if (_announced.contains(key)) return;
     _announced.add(key);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1051,6 +1035,7 @@ class _DashboardPageState extends State<DashboardPage>
           db.getAllTransactions(),
           CashboxBalanceCalculator.calculate(db),
           db.getAllCurrencies(),
+          DeviceSettings.allMinBalances(),
         ]),
         builder: (context, snapshot) {
           // hasData بدل connectionState: التحديث التلقائي يعيد الجلب
@@ -1069,6 +1054,9 @@ class _DashboardPageState extends State<DashboardPage>
           final currencies = data != null && data.length > 2
               ? data[2] as List<Currency>
               : <Currency>[];
+          final minBals = data != null && data.length > 3
+              ? data[3] as Map<int, double>
+              : <int, double>{};
           _currencies = {for (final c in currencies) c.id: c};
 
           final pendingDelivery = transactions
@@ -1089,11 +1077,11 @@ class _DashboardPageState extends State<DashboardPage>
           }).toList();
           final todayCount = todayTransactions.length;
 
-          final warnings = cash.values
-              .where(
-                (s) => s.currentTotal < 0 || s.afterDeliveryTotal < 0,
-              )
-              .toList();
+          // التنبيهات بمعايير موحّدة: سالب / منخفض / مخاطر المعلّقات.
+          final warnings = CashAlerts.evaluateWith(
+            cash,
+            minBals: minBals,
+          );
 
           final recent = [...transactions]
             ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -1119,7 +1107,10 @@ class _DashboardPageState extends State<DashboardPage>
               final splitLayout = width >= 1050;
 
               final activitySection = _RecentActivityCard(latest: latest);
-              final currencySection = _BalancesCard(summaries: cash.values.toList());
+              final currencySection = _LowBalancesCard(
+                summaries: cash.values.toList(),
+                minBals: minBals,
+              );
 
               return Stack(
                 children: [
@@ -1191,7 +1182,7 @@ class _DashboardPageState extends State<DashboardPage>
                             ),
                             const SizedBox(height: 10),
                             ...warnings.map(
-                              (summary) => _WarningTile(summary: summary),
+                              (alert) => _WarningTile(alert: alert),
                             ),
                             const SizedBox(height: AppDims.sectionGap),
                           ],
@@ -1234,16 +1225,6 @@ class _DashboardPageState extends State<DashboardPage>
                                 color: AppColors.success,
                                 caption: 'منذ بداية التشغيل',
                                 onTap: () => TimaNav.open(context, '/records'),
-                              ),
-                              TimaMetricCard(
-                                label: 'العملات المفعّلة',
-                                value: '${cash.length}',
-                                icon: Icons.paid_rounded,
-                                color: AppColors.violet,
-                                caption: warnings.isEmpty
-                                    ? 'كل الأرصدة سليمة'
-                                    : '${warnings.length} تحتاج مراجعة',
-                                onTap: () => TimaNav.open(context, '/cashbox'),
                               ),
                             ],
                           ),
@@ -1312,7 +1293,8 @@ class _DashboardPageState extends State<DashboardPage>
 // البحث الشامل والتصفية
 // ---------------------------------------------------------------------------
 
-/// مربع البحث + مصافي النوع والحالة.
+/// مربع البحث + مصافي النوع والحالة — تصميم مرتّب بأنيق:
+/// حقل بحث بارز، وشريط مصافي رفيع بأزرار منسدلة وحدّات واضحة.
 class _SearchPanel extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
@@ -1337,7 +1319,7 @@ class _SearchPanel extends StatelessWidget {
   });
 
   static const List<(String, String)> _types = [
-    ('all', 'الكل'),
+    ('all', 'كل الأنواع'),
     ('delivery', 'تسليم'),
     ('receive', 'استلام'),
     ('sent', 'مرسلة'),
@@ -1346,26 +1328,34 @@ class _SearchPanel extends StatelessWidget {
   ];
 
   static const List<(String, String)> _statuses = [
-    ('all', 'الكل'),
+    ('all', 'كل الحالات'),
     ('active', 'مفعلة'),
     ('delivered', 'تم التسليم'),
     ('pending', 'معلقة'),
     ('cancelled', 'ملغية'),
   ];
 
+  String _labelOf(List<(String, String)> options, String value) {
+    for (final o in options) {
+      if (o.$1 == value) return o.$2;
+    }
+    return options.first.$2;
+  }
+
   @override
   Widget build(BuildContext context) {
     return TimaPanel(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // ---- حقل البحث ----
           TextField(
             controller: controller,
             onChanged: onChanged,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: 'بحث شامل: الاسم، المبلغ، الملاحظة، العملة، المسجّل…',
+              hintText: 'ابحث بالاسم، المبلغ، الملاحظة، العملة، أو المسجِّل…',
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: controller.text.isNotEmpty
                   ? IconButton(
@@ -1374,59 +1364,68 @@ class _SearchPanel extends StatelessWidget {
                       icon: const Icon(Icons.close_rounded, size: 18),
                     )
                   : null,
+              filled: true,
+              fillColor: AppUi.sunken(context),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 11,
+              ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppDims.radiusLg),
+                borderRadius: BorderRadius.circular(AppDims.radius),
+                borderSide: BorderSide(color: AppUi.border(context)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppDims.radius),
+                borderSide: BorderSide(color: AppUi.border(context)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppDims.radius),
+                borderSide: BorderSide(
+                  color: AppUi.accent(context),
+                  width: 1.4,
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          const SizedBox(height: 9),
+
+          // ---- شريط المصافي الرفيع ----
+          Row(
             children: [
-              Icon(
-                Icons.category_rounded,
-                size: 15,
-                color: AppUi.textSecondary(context),
+              _FilterPill(
+                icon: Icons.category_rounded,
+                label: 'النوع',
+                value: _labelOf(_types, typeFilter),
+                options: _types,
+                selected: typeFilter,
+                onSelect: onTypeFilter,
               ),
-              const Text(
-                'النوع:',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-              ),
-              for (final t in _types)
-                ChoiceChip(
-                  label: Text(t.$2),
-                  selected: typeFilter == t.$1,
-                  visualDensity: VisualDensity.compact,
-                  labelStyle: const TextStyle(fontSize: 12),
-                  onSelected: (_) => onTypeFilter(t.$1),
-                ),
               const SizedBox(width: 8),
-              Icon(
-                Icons.flag_rounded,
-                size: 15,
-                color: AppUi.textSecondary(context),
+              _FilterPill(
+                icon: Icons.flag_rounded,
+                label: 'الحالة',
+                value: _labelOf(_statuses, statusFilter),
+                options: _statuses,
+                selected: statusFilter,
+                onSelect: onStatusFilter,
               ),
-              const Text(
-                'الحالة:',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-              ),
-              for (final s in _statuses)
-                ChoiceChip(
-                  label: Text(s.$2),
-                  selected: statusFilter == s.$1,
-                  visualDensity: VisualDensity.compact,
-                  labelStyle: const TextStyle(fontSize: 12),
-                  onSelected: (_) => onStatusFilter(s.$1),
-                ),
+              const Spacer(),
               if (active) ...[
-                const SizedBox(width: 8),
                 TimaStatusPill(
                   label: '$resultCount نتيجة',
                   color: AppColors.ocean,
                   icon: Icons.filter_alt_rounded,
                   solid: true,
+                ),
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  onPressed: onClear,
+                  icon: const Icon(Icons.clear_all_rounded, size: 16),
+                  label: const Text('مسح', style: TextStyle(fontSize: 12)),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
                 ),
               ],
             ],
@@ -1437,17 +1436,117 @@ class _SearchPanel extends StatelessWidget {
   }
 }
 
-class _WarningTile extends StatelessWidget {
-  final CurrencyCashSummary summary;
+/// زر مصفي منسدل صغير — يعرض المسمّى الحالي وقائمة الخيارات.
+class _FilterPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final List<(String, String)> options;
+  final String selected;
+  final ValueChanged<String> onSelect;
 
-  const _WarningTile({required this.summary});
+  const _FilterPill({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.selected,
+    required this.onSelect,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final color = AppUi.tone(context, AppColors.warning);
-    final message = summary.afterDeliveryTotal < 0
-        ? 'الرصيد بعد تنفيذ المعلّقات غير كافٍ (${summary.afterDeliveryTotal.toStringAsFixed(2)})'
-        : 'رصيد الصندوق سالب (${summary.currentTotal.toStringAsFixed(2)})';
+    final isActive = selected != 'all';
+    final accent = AppUi.accent(context);
+
+    return PopupMenuButton<String>(
+      tooltip: label,
+      onSelected: onSelect,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDims.radius),
+      ),
+      itemBuilder: (context) => [
+        for (final o in options)
+          PopupMenuItem<String>(
+            value: o.$1,
+            height: 34,
+            child: Row(
+              children: [
+                Icon(
+                  o.$1 == selected
+                      ? Icons.check_circle_rounded
+                      : Icons.circle_outlined,
+                  size: 15,
+                  color: o.$1 == selected
+                      ? accent
+                      : AppUi.textSecondary(context),
+                ),
+                const SizedBox(width: 8),
+                Text(o.$2, style: const TextStyle(fontSize: 12.5)),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isActive
+              ? accent.withValues(alpha: 0.10)
+              : AppUi.sunken(context),
+          borderRadius: BorderRadius.circular(AppDims.radiusSm),
+          border: Border.all(
+            color: isActive
+                ? accent.withValues(alpha: 0.45)
+                : AppUi.border(context),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: AppUi.textSecondary(context)),
+            const SizedBox(width: 5),
+            Text(
+              '$label: ',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: AppUi.textSecondary(context),
+              ),
+            ),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: isActive
+                    ? accent
+                    : AppUi.textPrimary(context),
+              ),
+            ),
+            const SizedBox(width: 3),
+            Icon(
+              Icons.expand_more_rounded,
+              size: 15,
+              color: AppUi.textSecondary(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WarningTile extends StatelessWidget {
+  final CashAlert alert;
+
+  const _WarningTile({required this.alert});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = AppUi.tone(
+      context,
+      alert.severe ? AppColors.error : AppColors.warning,
+    );
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -1460,7 +1559,13 @@ class _WarningTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: color, size: 19),
+            Icon(
+              alert.severe
+                  ? Icons.error_rounded
+                  : Icons.warning_amber_rounded,
+              color: color,
+              size: 19,
+            ),
             const SizedBox(width: 11),
             Expanded(
               child: RichText(
@@ -1472,10 +1577,10 @@ class _WarningTile extends StatelessWidget {
                   ),
                   children: [
                     TextSpan(
-                      text: '${summary.currency.code}: ',
+                      text: '${alert.title}: ',
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
-                    TextSpan(text: message),
+                    TextSpan(text: alert.message),
                   ],
                 ),
               ),
@@ -1637,16 +1742,26 @@ class _RecentActivityCard extends StatelessWidget {
   }
 }
 
-class _BalancesCard extends StatelessWidget {
+class _LowBalancesCard extends StatelessWidget {
   final List<CurrencyCashSummary> summaries;
+  final Map<int, double> minBals;
 
-  const _BalancesCard({required this.summaries});
+  const _LowBalancesCard({required this.summaries, required this.minBals});
+
+  String _fmt(double d) =>
+      d == d.roundToDouble() ? d.toStringAsFixed(0) : d.toStringAsFixed(2);
 
   @override
   Widget build(BuildContext context) {
-    final sorted = [...summaries]
-      ..sort((a, b) => a.currency.code.compareTo(b.currency.code));
-    final visible = sorted.take(6).toList();
+    // الأرصدة المنخفضة فقط: سالب، أو دون الحد الأدنى المحفوظ.
+    final lows = <CurrencyCashSummary>[];
+    for (final s in summaries) {
+      final min = minBals[s.currency.id] ?? 0;
+      if (s.currentTotal < 0 || (min > 0 && s.currentTotal < min)) {
+        lows.add(s);
+      }
+    }
+    lows.sort((a, b) => a.currentTotal.compareTo(b.currentTotal));
 
     return TimaPanel(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
@@ -1655,30 +1770,52 @@ class _BalancesCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           TimaSectionTitle(
-            icon: Icons.account_balance_wallet_rounded,
-            title: 'أرصدة الصناديق',
-            subtitle: 'الرصيد الحالي لكل عملة',
+            icon: Icons.trending_down_rounded,
+            title: 'الأرصدة المنخفضة',
+            subtitle: lows.isEmpty
+                ? 'لا توجد عملات تحت الحد الأدنى'
+                : '${lows.length} عملة تحتاج تمويناً',
             trailing: TextButton(
               onPressed: () => TimaNav.open(context, '/cashbox'),
               child: const Text('التفاصيل'),
             ),
           ),
           const SizedBox(height: 10),
-          if (visible.isEmpty)
+          if (lows.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 22),
-              child: Text(
-                'لم تُضف أي عملة بعد',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.check_circle_rounded,
+                    size: 30,
+                    color: AppUi.tone(context, AppColors.success),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'كل الأرصدة ضمن الحدود الآمنة ✓',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'اضبط حدود التنبيه من الإعدادات ← الإشعارات',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppUi.textSecondary(context),
+                    ),
+                  ),
+                ],
               ),
             )
           else
-            ...visible.map((s) {
-              final negative = s.currentTotal < 0;
-              final color = negative
-                  ? AppUi.tone(context, AppColors.error)
-                  : AppUi.textPrimary(context);
+            ...lows.map((s) {
+              final min = minBals[s.currency.id] ?? 0;
+              final severe = s.currentTotal < 0;
+              final color = AppUi.tone(
+                context,
+                severe ? AppColors.error : AppColors.warning,
+              );
+              final after = s.afterDeliveryTotal;
 
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5.5),
@@ -1690,14 +1827,14 @@ class _BalancesCard extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: AppUi.sunken(context),
+                        color: color.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(5),
-                        border: Border.all(color: AppUi.border(context)),
+                        border: Border.all(color: color.withValues(alpha: 0.4)),
                       ),
                       child: Text(
                         s.currency.code,
                         style: TextStyle(
-                          color: AppUi.textSecondary(context),
+                          color: color,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                         ),
@@ -1705,23 +1842,50 @@ class _BalancesCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        s.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppUi.textSecondary(context),
-                          fontSize: 12,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppUi.textSecondary(context),
+                              fontSize: 12,
+                            ),
+                          ),
+                          Text(
+                            min > 0
+                                ? 'الحد الأدنى: ${_fmt(min)}'
+                                : 'الرصيد بالسالب',
+                            style: TextStyle(
+                              color: color,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Text(
-                      s.currentTotal.toStringAsFixed(2),
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          _fmt(s.currentTotal),
+                          style: TextStyle(
+                            color: color,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'بعد التسليم: ${_fmt(after)}',
+                          style: TextStyle(
+                            color: AppUi.textSecondary(context),
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

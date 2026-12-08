@@ -42,6 +42,7 @@ dependencies:
   pdf: ^3.11.1
   printing: ^5.13.4
   audioplayers: ^6.1.0
+  webview_windows: ^0.4.0
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +72,8 @@ flutter:
 
   assets:
     - assets/images/tima_logo.png
+    - assets/images/app_icon.png
+    - assets/qrt.png
     - assets/fonts/NotoNaskhArabic-Regular.ttf
     - assets/fonts/NotoNaskhArabic-Bold.ttf
     - assets/sounds/

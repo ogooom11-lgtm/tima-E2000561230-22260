@@ -349,16 +349,13 @@ class _OfficeSetupPageState extends State<OfficeSetupPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: timaMaybeAppBar(
-        context,
-        title: _step == 0 ? 'إعداد المكتب — العملات' : 'الرصيد الافتتاحي',
-      ),
+      appBar: timaMaybeAppBar(context, title: 'إعداد المكتب'),
       body: TimaPageBackground(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const TimaLoader(message: 'جارٍ تجهيز الإعداد…')
             : Column(
                 children: [
-                  _buildStepperHeader(),
+                  _buildHero(context),
                   Expanded(
                     child: _step == 0
                         ? _buildCurrenciesStep()
@@ -371,21 +368,98 @@ class _OfficeSetupPageState extends State<OfficeSetupPage> {
     );
   }
 
-  Widget _buildStepperHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: TimaPanel(
-        padding: const EdgeInsets.all(12),
-        child: Row(
+  // ------------------------------------------------------------------
+  // الترويسة: بطل متدرّج + مؤشّر خطوات عصري
+  // ------------------------------------------------------------------
+
+  Widget _buildHero(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 18),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [AppColors.brandGreen, AppColors.brandGreenDark],
+        ),
+      ),
+      child: TimaContentWidth(
+        child: Column(
           children: [
-            _stepChip(1, 'العملات والفئات', _step == 0),
-            Expanded(
-              child: Container(
-                height: 2,
-                color: AppColors.brandGold.withValues(alpha: 0.4),
-              ),
+            Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(AppDims.radiusLg),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.storefront_rounded,
+                    color: Colors.white,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'لنجهّز مكتبك للعمل',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'خطوتان فقط: عملات المكتب وفئاتها، ثم رصيدك الافتتاحي',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.82),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            _stepChip(2, 'الرصيد الافتتاحي', _step == 1),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                _stepChip(1, 'العملات والفئات', _step == 0),
+                Expanded(
+                  child: Container(
+                    height: 3,
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.22),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FractionallySizedBox(
+                        widthFactor: _step == 0 ? 0.0 : 1.0,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.brandGold,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                _stepChip(2, 'الرصيد الافتتاحي', _step == 1),
+              ],
+            ),
           ],
         ),
       ),
@@ -394,14 +468,14 @@ class _OfficeSetupPageState extends State<OfficeSetupPage> {
 
   Widget _stepChip(int n, String label, bool active) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
         color: active
-            ? AppColors.brandGreen.withValues(alpha: 0.12)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(AppDims.radius),
+            ? Colors.white
+            : Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(30),
         border: Border.all(
-          color: active ? AppColors.brandGreen : AppColors.neutral500.withValues(alpha: 0.3),
+          color: active ? Colors.white : Colors.white.withValues(alpha: 0.22),
         ),
       ),
       child: Row(
@@ -411,23 +485,26 @@ class _OfficeSetupPageState extends State<OfficeSetupPage> {
             radius: 11,
             backgroundColor: active
                 ? AppColors.brandGreen
-                : AppColors.neutral400,
-            child: Text(
-              '$n',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+                : Colors.white.withValues(alpha: 0.18),
+            child: active
+                ? Text(
+                    '$n',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  )
+                : Icon(n == 1 ? Icons.grid_view_rounded : Icons.wallet_rounded,
+                    size: 12, color: Colors.white),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 7),
           Text(
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: active ? AppColors.brandGreen : AppColors.neutral500,
+              fontWeight: FontWeight.w800,
+              color: active ? AppColors.brandGreenDark : Colors.white,
             ),
           ),
         ],
@@ -435,114 +512,202 @@ class _OfficeSetupPageState extends State<OfficeSetupPage> {
     );
   }
 
+  // ------------------------------------------------------------------
+  // الخطوة 1: العملات والفئات
+  // ------------------------------------------------------------------
+
   Widget _buildCurrenciesStep() {
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppDims.pagePadding),
       children: [
-        const TimaSectionTitle(
-          icon: Icons.currency_exchange_rounded,
-          title: 'اختر عملات المكتب',
-          subtitle: 'فعّل العملات التي تتعامل بها وراجع فئاتها الورقية',
-        ),
-        const SizedBox(height: 12),
-        ..._presets.map((p) {
-          return Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: CheckboxListTile(
-              value: p.selected,
-              onChanged: (v) => setState(() => p.selected = v ?? false),
-              title: Text(
-                '${p.code} — ${p.name}',
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 4),
-                  Text(
-                    'الفئات: ${p.denoms}',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                  if (p.selected) ...[
-                    const SizedBox(height: 10),
-                    DenomPicker(
-                      code: p.code,
-                      value: p.denoms,
-                      onChanged: (v) => setState(() => p.denoms = v),
-                    ),
-                  ],
-                ],
-              ),
-              controlAffinity: ListTileControlAffinity.leading,
-            ),
-          );
-        }),
-        const SizedBox(height: 8),
-        TimaPanel(
+        TimaContentWidth(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const TimaSectionTitle(
-                icon: Icons.add_circle_outline,
-                title: 'إضافة عملة مخصصة',
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _customCode,
-                textCapitalization: TextCapitalization.characters,
-                // إعادة البناء تُحدّث الفئات المقترحة أسفل النموذج فوراً.
-                onChanged: (v) {
-                  final spec = currencySpecForCode(v);
-                  setState(() {
-                    if (spec != null) {
-                      if (_customName.text.trim().isEmpty) {
-                        _customName.text = spec.name;
-                      }
-                      _customDenoms.text = spec.denomsText;
-                    }
-                  });
-                },
-                decoration: const InputDecoration(
-                  labelText: 'الرمز (مثل AED)',
-                  isDense: true,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _customName,
-                decoration: const InputDecoration(
-                  labelText: 'الاسم بالعربي',
-                  isDense: true,
-                ),
+                icon: Icons.currency_exchange_rounded,
+                title: 'اختر عملات المكتب',
+                subtitle: 'فعّل العملات التي تتعامل بها وراجع فئاتها الورقية',
               ),
               const SizedBox(height: 12),
-              Text(
-                'الفئات الورقية',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppUi.textSecondary(context),
-                ),
-              ),
-              const SizedBox(height: 8),
-              DenomPicker(
-                code: _customCode.text,
-                value: _customDenoms.text,
-                onChanged: (v) => _customDenoms.text = v,
-              ),
+              ..._presets.map(_currencyTile),
               const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: _addCustomCurrency,
-                icon: const Icon(Icons.add),
-                label: const Text('إضافة للعملات المختارة'),
-              ),
+              _customCurrencyPanel(),
+              const SizedBox(height: 80),
             ],
           ),
         ),
-        const SizedBox(height: 80),
       ],
     );
   }
+
+  Widget _currencyTile(_PresetCurrency p) {
+    final selected = p.selected;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 9),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(AppDims.radiusLg),
+        border: Border.all(
+          color: selected
+              ? AppColors.brandGreen.withValues(alpha: 0.55)
+              : AppUi.border(context),
+          width: selected ? 1.4 : 1,
+        ),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: CheckboxListTile(
+          value: selected,
+          onChanged: (v) => setState(() => p.selected = v ?? false),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDims.radiusLg),
+          ),
+          activeColor: AppColors.brandGreen,
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: (selected ? AppColors.brandGreen : AppColors.neutral500)
+                      .withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  p.code,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w900,
+                    color: selected ? AppColors.brandGreen : AppColors.neutral500,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  p.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 4),
+              Text(
+                'الفئات: ${p.denoms}',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: AppUi.textSecondary(context),
+                ),
+              ),
+              if (selected) ...[
+                const SizedBox(height: 10),
+                DenomPicker(
+                  code: p.code,
+                  value: p.denoms,
+                  onChanged: (v) => setState(() => p.denoms = v),
+                ),
+              ],
+            ],
+          ),
+          controlAffinity: ListTileControlAffinity.leading,
+        ),
+      ),
+    );
+  }
+
+  Widget _customCurrencyPanel() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(AppDims.radiusLg),
+        border: Border.all(color: AppUi.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const TimaSectionTitle(
+            icon: Icons.add_circle_outline_rounded,
+            title: 'إضافة عملة مخصصة',
+            subtitle: 'رمز غير موجود في القائمة؟ أضفه هنا',
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 130,
+                child: TextField(
+                  controller: _customCode,
+                  textCapitalization: TextCapitalization.characters,
+                  // إعادة البناء تُحدّث الفئات المقترحة أسفل النموذج فوراً.
+                  onChanged: (v) {
+                    final spec = currencySpecForCode(v);
+                    setState(() {
+                      if (spec != null) {
+                        if (_customName.text.trim().isEmpty) {
+                          _customName.text = spec.name;
+                        }
+                        _customDenoms.text = spec.denomsText;
+                      }
+                    });
+                  },
+                  decoration: const InputDecoration(
+                    labelText: 'الرمز',
+                    hintText: 'AED',
+                    isDense: true,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: _customName,
+                  decoration: const InputDecoration(
+                    labelText: 'الاسم بالعربي',
+                    isDense: true,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'الفئات الورقية',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppUi.textSecondary(context),
+            ),
+          ),
+          const SizedBox(height: 8),
+          DenomPicker(
+            code: _customCode.text,
+            value: _customDenoms.text,
+            onChanged: (v) => _customDenoms.text = v,
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: OutlinedButton.icon(
+              onPressed: _addCustomCurrency,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('إضافة للعملات المختارة'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // الخطوة 2: الرصيد الافتتاحي
+  // ------------------------------------------------------------------
 
   Widget _buildBalanceStep() {
     if (_balanceRows.isEmpty) {
@@ -550,205 +715,276 @@ class _OfficeSetupPageState extends State<OfficeSetupPage> {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppDims.pagePadding),
       itemCount: _balanceRows.length + 1,
       itemBuilder: (context, index) {
-        if (index == 0) {
-          return const Padding(
-            padding: EdgeInsets.only(bottom: 12),
-            child: TimaSectionTitle(
-              icon: Icons.account_balance_wallet_rounded,
-              title: 'كم معك الآن في الصندوق؟',
-              subtitle:
-                  'اكتب عدد الأوراق من كل فئة — المجموع يُحسب تلقائياً ويُسجّل كرصيد افتتاحي',
-            ),
-          );
-        }
-
-        final row = _balanceRows[index - 1];
-        final code = row.currency.code;
-        final name = CurrencyDenoms.displayName(row.currency);
-
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          child: ExpansionTile(
-            initiallyExpanded: index == 1,
-            title: Text(
-              '$code — $name',
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-            subtitle: Text(
-              'الإجمالي: ${row.total.toStringAsFixed(2)} $code',
-              style: TextStyle(
-                color: row.total > 0 ? AppColors.success : AppColors.neutral500,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: Column(
-                  children: [
-                    ...row.denoms.map((denom) {
-                      final controller = row.controllers[denom]!;
-                      final count = int.tryParse(controller.text.trim()) ?? 0;
-                      final sub = denom * count;
-                      final denomLabel = denom == denom.roundToDouble()
-                          ? denom.toInt().toString()
-                          : denom.toString();
-
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 90,
-                              child: Text(
-                                '$denomLabel $code',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(
-                                Icons.remove_circle_outline,
-                                color: AppColors.error,
-                                size: 20,
-                              ),
-                              onPressed: count > 0
-                                  ? () {
-                                      controller.text = (count - 1).toString();
-                                      setState(() {});
-                                    }
-                                  : null,
-                            ),
-                            SizedBox(
-                              width: 70,
-                              child: TextField(
-                                controller: controller,
-                                textAlign: TextAlign.center,
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                ],
-                                decoration: InputDecoration(
-                                  isDense: true,
-                                  hintText: '0',
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 10,
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(AppDims.radiusSm),
-                                  ),
-                                ),
-                                onChanged: (_) => setState(() {}),
-                                onTap: () {
-                                  controller.selection = TextSelection(
-                                    baseOffset: 0,
-                                    extentOffset: controller.text.length,
-                                  );
-                                },
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(
-                                Icons.add_circle_outline,
-                                color: AppColors.success,
-                                size: 20,
-                              ),
-                              onPressed: () {
-                                controller.text = (count + 1).toString();
-                                setState(() {});
-                              },
-                            ),
-                            const Spacer(),
-                            Text(
-                              sub.toStringAsFixed(0),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                    const Divider(),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'مجموع هذه العملة:',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          '${row.total.toStringAsFixed(2)} $code',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            color: AppColors.brandGreen,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        return TimaContentWidth(
+          child: index == 0
+              ? const Padding(
+                  padding: EdgeInsets.only(bottom: 14),
+                  child: TimaSectionTitle(
+                    icon: Icons.account_balance_wallet_rounded,
+                    title: 'كم معك الآن في الصندوق؟',
+                    subtitle:
+                        'اكتب عدد الأوراق من كل فئة — المجموع يُحسب تلقائياً ويُسجّل كرصيد افتتاحي',
+                  ),
+                )
+              : _balanceCard(_balanceRows[index - 1], index == 1),
         );
       },
     );
   }
 
+  Widget _balanceCard(_BalanceRow row, bool initiallyExpanded) {
+    final code = row.currency.code;
+    final name = CurrencyDenoms.displayName(row.currency);
+    final positive = row.total > 0;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 11),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(AppDims.radiusLg),
+        border: Border.all(
+          color: positive
+              ? AppColors.success.withValues(alpha: 0.45)
+              : AppUi.border(context),
+        ),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: initiallyExpanded,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDims.radiusLg),
+          ),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.brandGold.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  code,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.brandGoldDark,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              'الإجمالي: ${row.total.toStringAsFixed(2)} $code',
+              style: TextStyle(
+                color: positive ? AppColors.success : AppColors.neutral500,
+                fontWeight: FontWeight.w800,
+                fontSize: 12,
+              ),
+            ),
+          ),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+              child: Column(
+                children: [
+                  ...row.denoms.map((denom) {
+                    final controller = row.controllers[denom]!;
+                    final count = int.tryParse(controller.text.trim()) ?? 0;
+                    final sub = denom * count;
+                    final denomLabel = denom == denom.roundToDouble()
+                        ? denom.toInt().toString()
+                        : denom.toString();
+
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 92,
+                            child: Text(
+                              '$denomLabel $code',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(
+                              Icons.remove_circle_outline_rounded,
+                              color: AppColors.error,
+                              size: 20,
+                            ),
+                            onPressed: count > 0
+                                ? () {
+                                    controller.text = (count - 1).toString();
+                                    setState(() {});
+                                  }
+                                : null,
+                          ),
+                          SizedBox(
+                            width: 72,
+                            child: TextField(
+                              controller: controller,
+                              textAlign: TextAlign.center,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              decoration: InputDecoration(
+                                isDense: true,
+                                hintText: '0',
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 10,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppDims.radiusSm,
+                                  ),
+                                ),
+                              ),
+                              onChanged: (_) => setState(() {}),
+                              onTap: () {
+                                controller.selection = TextSelection(
+                                  baseOffset: 0,
+                                  extentOffset: controller.text.length,
+                                );
+                              },
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(
+                              Icons.add_circle_outline_rounded,
+                              color: AppColors.success,
+                              size: 20,
+                            ),
+                            onPressed: () {
+                              controller.text = (count + 1).toString();
+                              setState(() {});
+                            },
+                          ),
+                          const Spacer(),
+                          Text(
+                            sub.toStringAsFixed(0),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                  const Divider(height: 18),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'مجموع هذه العملة:',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      Text(
+                        '${row.total.toStringAsFixed(2)} $code',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.brandGreen,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // الشريط السفلي
+  // ------------------------------------------------------------------
+
   Widget _buildBottomBar() {
     return SafeArea(
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+        padding: const EdgeInsets.fromLTRB(AppDims.pagePadding, 12, AppDims.pagePadding, 14),
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
           border: Border(top: BorderSide(color: AppUi.border(context))),
         ),
-        child: Row(
-          children: [
-            if (_step == 1)
+        child: TimaContentWidth(
+          child: Row(
+            children: [
+              if (_step == 1) ...[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _saving ? null : () => setState(() => _step = 0),
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    label: const Text('السابق'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
               Expanded(
-                child: OutlinedButton(
-                  onPressed: _saving ? null : () => setState(() => _step = 0),
-                  child: const Text('السابق'),
+                flex: 2,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 46),
+                    backgroundColor: AppColors.brandGreen,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppDims.radius),
+                    ),
+                  ),
+                  onPressed: _saving
+                      ? null
+                      : () {
+                          if (_step == 0) {
+                            _goToBalanceStep();
+                          } else {
+                            _finishSetup();
+                          }
+                        },
+                  icon: _saving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(
+                          _step == 0
+                              ? Icons.arrow_back_rounded
+                              : Icons.check_circle_rounded,
+                          size: 19,
+                        ),
+                  label: Text(
+                    _step == 0
+                        ? 'التالي — الرصيد الافتتاحي'
+                        : 'حفظ وإنهاء الإعداد',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
                 ),
               ),
-            if (_step == 1) const SizedBox(width: 10),
-            Expanded(
-              flex: 2,
-              child: FilledButton.icon(
-                onPressed: _saving
-                    ? null
-                    : () {
-                        if (_step == 0) {
-                          _goToBalanceStep();
-                        } else {
-                          _finishSetup();
-                        }
-                      },
-                icon: _saving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Icon(_step == 0 ? Icons.arrow_back : Icons.check_circle),
-                label: Text(
-                  _step == 0
-                      ? 'التالي — الرصيد الافتتاحي'
-                      : 'حفظ وإنهاء الإعداد',
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

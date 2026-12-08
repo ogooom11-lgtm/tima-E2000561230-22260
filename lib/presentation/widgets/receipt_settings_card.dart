@@ -354,7 +354,7 @@ class _ReceiptSettingsCardState extends State<ReceiptSettingsCard> {
               child: path == null
                   ? Center(
                       child: Image.asset(
-                        'assets/images/tima_logo.png',
+                        'assets/images/app_icon.png',
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => Icon(
                           Icons.storefront_rounded,

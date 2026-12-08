@@ -167,16 +167,13 @@ class _AddDeliveryPageState extends State<AddDeliveryPage> {
     final currency1 = _currencies.firstWhere((c) => c.id == oldTx.currencyId);
     final stock1 = await CurrencyDenoms.loadStock(currency1);
     if (!mounted) return;
-    final counts1 = await showDialog<Map<double, int>>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => DenomValidatorDialog(
-        targetAmount: oldTx.amount,
+    final counts1 = await askDenomCounts(
+      context,
+      targetAmount: oldTx.amount,
         currency: currency1,
         title: "تعديل فئات المبلغ المسلم",
         mode: DenomDialogMode.outflow,
         availableStock: stock1,
-      ),
     );
     if (counts1 == null) return;
 
@@ -188,17 +185,14 @@ class _AddDeliveryPageState extends State<AddDeliveryPage> {
       currency2 = _currencies.firstWhere((c) => c.id == oldTx.targetCurrencyId);
       final stock2 = await CurrencyDenoms.loadStock(currency2);
       if (!mounted) return;
-      counts2 = await showDialog<Map<double, int>>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => DenomValidatorDialog(
-          targetAmount: oldTx.targetAmount!,
+      counts2 = await askDenomCounts(
+      context,
+      targetAmount: oldTx.targetAmount!,
           currency: currency2!,
           title: "تعديل فئات المبلغ المسلم الثاني",
           mode: DenomDialogMode.outflow,
           availableStock: stock2,
-        ),
-      );
+    );
       if (counts2 == null) return;
     }
 
@@ -350,19 +344,16 @@ class _AddDeliveryPageState extends State<AddDeliveryPage> {
       final stock1 = await CurrencyDenoms.loadStock(currency1);
       final avail1 = _stockPlusOwn(stock1, oldEffects[currency1.id]?.counts);
       if (!mounted) return;
-      final counts1 = await showDialog<Map<double, int>>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => DenomValidatorDialog(
-          targetAmount: amountVal,
+      final counts1 = await askDenomCounts(
+      context,
+      targetAmount: amountVal,
           currency: currency1,
           title: isUserType
               ? "تفصيل فئات المبلغ المسلم (حركة يوزر)"
               : "تفصيل فئات المبلغ المسلم",
           mode: DenomDialogMode.outflow,
           availableStock: avail1,
-        ),
-      );
+    );
       if (counts1 == null) return; // تراجع المستخدم
       userCounts1 = counts1;
 
@@ -374,19 +365,16 @@ class _AddDeliveryPageState extends State<AddDeliveryPage> {
           oldEffects[userCurrency2.id]?.counts,
         );
         if (!mounted) return;
-        final counts2 = await showDialog<Map<double, int>>(
-          context: context,
-          barrierDismissible: false,
-          builder: (_) => DenomValidatorDialog(
-            targetAmount: amount2Val,
+        final counts2 = await askDenomCounts(
+      context,
+      targetAmount: amount2Val,
             currency: userCurrency2!,
             title: isUserType
                 ? "تفصيل فئات المبلغ المسلم الثاني (حركة يوزر)"
                 : "تفصيل فئات المبلغ المسلم الثاني",
             mode: DenomDialogMode.outflow,
             availableStock: avail2,
-          ),
-        );
+    );
         if (counts2 == null) return; // تراجع المستخدم
         userCounts2 = counts2;
       }

@@ -355,16 +355,13 @@ mixin TxActions<T extends StatefulWidget> on State<T> {
         ? null
         : await CurrencyDenoms.loadStock(currency1);
     if (!mounted) return null;
-    final counts1 = await showDialog<Map<double, int>>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => DenomValidatorDialog(
-        targetAmount: transaction.amount,
+    final counts1 = await askDenomCounts(
+      context,
+      targetAmount: transaction.amount,
         currency: currency1,
         title: 'إدخال الفئات من جديد (${currency1.code})',
         mode: mainInflow ? DenomDialogMode.inflow : DenomDialogMode.outflow,
         availableStock: stock1,
-      ),
     );
     if (counts1 == null) return null;
 
@@ -381,19 +378,16 @@ mixin TxActions<T extends StatefulWidget> on State<T> {
             ? null
             : await CurrencyDenoms.loadStock(currency2);
         if (!mounted) return null;
-        counts2 = await showDialog<Map<double, int>>(
-          context: context,
-          barrierDismissible: false,
-          builder: (_) => DenomValidatorDialog(
-            targetAmount: transaction.targetAmount!,
+        counts2 = await askDenomCounts(
+      context,
+      targetAmount: transaction.targetAmount!,
             currency: currency2!,
             title: 'إدخال فئات المبلغ الثاني من جديد (${currency2.code})',
             mode: secondInflow
                 ? DenomDialogMode.inflow
                 : DenomDialogMode.outflow,
             availableStock: stock2,
-          ),
-        );
+    );
         if (counts2 == null) return null;
       }
     }
@@ -512,16 +506,13 @@ mixin TxActions<T extends StatefulWidget> on State<T> {
 
     final stock1 = await CurrencyDenoms.loadStock(currency1);
     if (!mounted) return;
-    final counts1 = await showDialog<Map<double, int>>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => DenomValidatorDialog(
-        targetAmount: transaction.amount,
+    final counts1 = await askDenomCounts(
+      context,
+      targetAmount: transaction.amount,
         currency: currency1,
         title: 'تفصيل فئات المبلغ 1 (${currency1.code})',
         mode: DenomDialogMode.outflow,
         availableStock: stock1,
-      ),
     );
     if (counts1 == null) return;
 
@@ -537,17 +528,14 @@ mixin TxActions<T extends StatefulWidget> on State<T> {
       }
       final stock2 = await CurrencyDenoms.loadStock(currency2);
       if (!mounted) return;
-      counts2 = await showDialog<Map<double, int>>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => DenomValidatorDialog(
-          targetAmount: transaction.targetAmount!,
+      counts2 = await askDenomCounts(
+      context,
+      targetAmount: transaction.targetAmount!,
           currency: currency2!,
           title: 'تفصيل فئات المبلغ 2 (${currency2.code})',
           mode: DenomDialogMode.outflow,
           availableStock: stock2,
-        ),
-      );
+    );
       if (counts2 == null) return;
     }
 
