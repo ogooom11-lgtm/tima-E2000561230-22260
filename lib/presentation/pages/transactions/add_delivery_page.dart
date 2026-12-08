@@ -781,14 +781,7 @@ class _AddDeliveryPageState extends State<AddDeliveryPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const TimaHeaderPanel(
-          icon: Icons.outbox_rounded,
-          title: "أمانة تسليم نقدية أو حركة يوزر",
-          subtitle:
-              "حركة التسليم تسجل بسالب وتدخل في المعلقة، بينما حركة يوزر تُسلَّم فوراً مع جرد فئاتها.",
-        ),
-        const SizedBox(height: 20),
-
+        const 
         // Select Delivery or User movement type
         if (!_isEditMode) ...[
           const Text(

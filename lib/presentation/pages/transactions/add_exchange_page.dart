@@ -320,15 +320,7 @@ class _AddExchangePageState extends State<AddExchangePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-            TimaHeaderPanel(
-              icon: Icons.currency_exchange_rounded,
-              title: _isEditMode ? "تعديل حركة صرف" : "تسجيل حركة صرف",
-              subtitle: "تحويل بين عملتين مع جرد فئات الصادر والوارد.",
-              startColor: AppColors.brandGoldDark,
-              endColor: AppColors.brandGreenDark,
-            ),
-            const SizedBox(height: 16),
-            TimaPanel(
+                        TimaPanel(
               child: Column(
                 children: [
             TextFormField(

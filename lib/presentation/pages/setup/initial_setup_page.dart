@@ -1,7 +1,6 @@
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 
-import '../../../core/services/telegram_notifier.dart';
 import '../../../core/storage/app_database.dart';
 import '../../../core/storage/device_settings.dart';
 import '../../../core/theme/app_colors.dart';
@@ -23,18 +22,13 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
   final _office = TextEditingController();
   final _username = TextEditingController();
   final _password = TextEditingController();
-  final _telegramToken = TextEditingController();
-  final _telegramChat = TextEditingController();
   bool _saving = false;
-  bool _showTelegram = false;
 
   @override
   void dispose() {
     _office.dispose();
     _username.dispose();
     _password.dispose();
-    _telegramToken.dispose();
-    _telegramChat.dispose();
     super.dispose();
   }
 
@@ -44,10 +38,6 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
     try {
       final office = _office.text.trim();
       await DeviceSettings.saveOfficeName(office);
-      await DeviceSettings.saveTelegramConfig(
-        token: _telegramToken.text,
-        chatId: _telegramChat.text,
-      );
       try {
         await widget.db.addOffice(office);
       } catch (_) {
@@ -61,8 +51,6 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
           role: const drift.Value('user'),
         ),
       );
-      // لا ننتظر الشبكة، ولا نسمح لفشل تيليغرام بتعطيل الإعداد.
-      TelegramNotifier.officeCreated(office);
       if (!mounted) return;
       Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
     } catch (e) {
@@ -139,34 +127,6 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
                               ? 'كلمة المرور يجب أن تكون 4 رموز على الأقل'
                               : null,
                         ),
-                        const SizedBox(height: 16),
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          value: _showTelegram,
-                          onChanged: (value) =>
-                              setState(() => _showTelegram = value),
-                          title: const Text('ربط إشعار تيليغرام اختياري'),
-                          subtitle: const Text(
-                            'تصل رسالة عند إنشاء المكتب، وفشل الإرسال يُتجاهل.',
-                          ),
-                        ),
-                        if (_showTelegram) ...[
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: _telegramToken,
-                            obscureText: true,
-                            decoration: const InputDecoration(
-                              labelText: 'رمز البوت',
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: _telegramChat,
-                            decoration: const InputDecoration(
-                              labelText: 'معرّف المحادثة',
-                            ),
-                          ),
-                        ],
                         const SizedBox(height: 24),
                         FilledButton.icon(
                           onPressed: _saving ? null : _create,

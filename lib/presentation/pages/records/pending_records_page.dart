@@ -425,31 +425,7 @@ class _PendingRecordsPageState extends State<PendingRecordsPage> {
             ? const TimaLoader(message: 'جارٍ تحميل الحركات المعلقة…')
             : CustomScrollView(
                 slivers: [
-                  SliverToBoxAdapter(
-                    child: TimaContentWidth(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppDims.pagePadding,
-                          16,
-                          AppDims.pagePadding,
-                          0,
-                        ),
-                        child: TimaHeaderPanel(
-                          icon: Icons.hourglass_empty_rounded,
-                          title: 'الحركات المعلقة',
-                          subtitle: _pendingTransactions.isEmpty
-                              ? 'لا حركات بانتظار التسليم'
-                              : '${_pendingTransactions.length} حركة تسليم بانتظار التسليم',
-                          trailing: TimaStatusPill(
-                            label: 'معلقة ${_pendingTransactions.length}',
-                            color: AppColors.brandGold,
-                            icon: Icons.pending_actions_rounded,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (totals.isNotEmpty)
+                                    if (totals.isNotEmpty)
                     SliverToBoxAdapter(
                       child: TimaContentWidth(
                         child: Padding(

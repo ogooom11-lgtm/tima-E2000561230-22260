@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/services/telegram_notifier.dart';
+import '../../../core/services/whatsapp_service.dart';
 import '../../../core/storage/app_database.dart';
 import '../../../core/storage/device_settings.dart';
 import '../../../core/theme/app_colors.dart';
@@ -69,6 +70,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   // ---- لوحة واتساب ويب (نصف الشاشة) ----
   bool _whatsOpen = false;
   String _whatsSide = 'right';
+  double _whatsFactor = 0.5; // العرض الأساسي للوحة (قابل للسحب والحفظ)
+  bool _whatsBackground = true;
+  bool _whatsHover = true;
+  bool _whatsHovered = false; // المؤشر فوق لوحة واتساب
+  bool _appHovered = false; // المؤشر فوق نصف التطبيق
+  bool _sidebarCollapsedPrev = false;
+
+  /// عرض فاصل السحب بين اللوحة وبقية الشاشة.
+  static const double _kWhatsDivider = 6;
 
   @override
   void initState() {
@@ -76,6 +86,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     DeviceSettings.whatsappSide().then((side) {
       if (mounted) setState(() => _whatsSide = side);
     });
+    DeviceSettings.whatsappWidth().then((w) {
+      if (mounted) setState(() => _whatsFactor = w);
+    });
+    DeviceSettings.whatsappBackground().then((v) {
+      if (mounted) setState(() => _whatsBackground = v);
+    });
+    DeviceSettings.whatsappHoverExpand().then((v) {
+      if (mounted) setState(() => _whatsHover = v);
+    });
+    // مزامنة واتساب في الخلفية: يُحمَّل عند التشغيل ليبقى جاهزاً دائماً.
+    WhatsAppService.preloadIfEnabled();
     WidgetsBinding.instance.addObserver(this);
     _autoTimer =
         Timer.periodic(const Duration(seconds: 30), (_) => _autoRefresh());
@@ -158,12 +179,31 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   // ---- لوحة واتساب ويب ----
 
   void _toggleWhats() {
-    setState(() => _whatsOpen = !_whatsOpen);
+    setState(() {
+      _whatsOpen = !_whatsOpen;
+      if (_whatsOpen) {
+        // عند فتح النافذتين جنباً إلى جنب تُطوى القائمة تلقائياً.
+        _sidebarCollapsedPrev = _sidebarCollapsed;
+        _sidebarCollapsed = true;
+      } else {
+        _sidebarCollapsed = _sidebarCollapsedPrev;
+        _whatsHovered = false;
+        _appHovered = false;
+      }
+    });
+    // بلا مزامنة خلفية: يُغلق المحرك عند إغلاق اللوحة.
+    if (!_whatsOpen && !_whatsBackground) {
+      WhatsAppService.release();
+    }
   }
 
   void _setWhatsSide(String side) {
     setState(() => _whatsSide = side);
     DeviceSettings.saveWhatsappSide(side);
+  }
+
+  void _saveWhatsFactor() {
+    DeviceSettings.saveWhatsappWidth(_whatsFactor);
   }
 
   Future<void> _openAlerts() async {
@@ -464,6 +504,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final canGoBack = _currentRoute != '/dashboard';
     final title = kShellTitles[_currentRoute] ?? 'تيما المالي';
+    // شريط ثابت أعلى المحتوى — بلا ملاحظات، وعنوانه تحيّة في اللوحة.
+    final barTitle = _currentRoute == '/dashboard'
+        ? '${_greetingText()}، ${widget.user.username}'
+        : title;
 
     return ShellScope(
       currentRoute: _currentRoute,
@@ -471,6 +515,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       open: _open,
       goHome: _goHome,
       goBack: _goBack,
+      openWhatsApp: () {
+        if (!_whatsOpen) _toggleWhats();
+      },
+      applyWhatsSide: _setWhatsSide,
       child: Shortcuts(
         shortcuts: <ShortcutActivator, Intent>{
           const SingleActivator(LogicalKeyboardKey.f5): const _RefreshIntent(),
@@ -503,73 +551,149 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           child: Focus(
             autofocus: true,
             child: Scaffold(
-              body: Row(
-                children: [
-                  // لوحة واتساب ويب — نصف الشاشة يميناً أو يساراً حسب
-                  // اختيار المستخدم، والتطبيق يبقى يعمل في النصف الآخر.
-                  if (_whatsOpen && _whatsSide == 'left')
-                    Expanded(
+              body: LayoutBuilder(
+                builder: (context, constraints) {
+                  // عرض اللوحة = نسبة أساسية قابلة للسحب، تتغيّر بمرور
+                  // المؤشر فوق أحد النصفين (إن كان التكبير مفعّلاً).
+                  final sidebarW = _sidebarCollapsed
+                      ? AppDims.sidebarCollapsedWidth
+                      : AppDims.sidebarWidth;
+                  final avail = (constraints.maxWidth - sidebarW - _kWhatsDivider)
+                      .clamp(640.0, double.infinity);
+                  var factor = _whatsFactor;
+                  if (_whatsHover && _whatsOpen) {
+                    if (_whatsHovered && !_appHovered) {
+                      factor = (_whatsFactor + 0.15).clamp(0.30, 0.78);
+                    } else if (_appHovered && !_whatsHovered) {
+                      factor = (_whatsFactor - 0.15).clamp(0.22, 0.70);
+                    }
+                  }
+                  final minW = 320.0;
+                  final maxW = avail - 340 > minW ? avail - 340 : minW;
+                  final whatsW = (avail * factor).clamp(minW, maxW);
+
+                  final whatsappPanel = SizedBox(
+                    width: whatsW,
+                    child: MouseRegion(
+                      onEnter: _whatsHover && _whatsOpen
+                          ? (_) => setState(() => _whatsHovered = true)
+                          : null,
+                      onExit: _whatsHover && _whatsOpen
+                          ? (_) => setState(() => _whatsHovered = false)
+                          : null,
                       child: WhatsAppPanel(
                         key: const ValueKey('whats-panel'),
-                        onRight: false,
+                        onRight: _whatsSide == 'right',
                         onClose: _toggleWhats,
-                        onToggleSide: () => _setWhatsSide('right'),
+                        onToggleSide: () => _setWhatsSide(
+                          _whatsSide == 'right' ? 'left' : 'right',
+                        ),
                       ),
                     ),
-                  WindowsSidebar(
-                    user: widget.user,
-                    selectedRoute: _selectedRoute,
-                    onSelect: (route) => route == '/whatsapp'
-                        ? _toggleWhats()
-                        : _openRoot(route),
-                    onLogout: _logout,
-                    collapsed: _sidebarCollapsed,
-                    onToggleCollapse: _toggleSidebar,
-                  ),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        _WindowsTitleBar(
-                          title: title,
-                          breadcrumb: canGoBack ? 'الرئيسية' : null,
-                          showBack: canGoBack,
-                          onBack: _goBack,
-                          onHome: _goHome,
-                          alertCount: _activeAlerts.length,
-                          onAlerts: _openAlerts,
-                          onToggleTheme: _toggleTheme,
-                          onSettings: () => _openRoot('/settings'),
-                        ),
-                        Expanded(
-                          child: PopScope(
-                            canPop: false,
-                            onPopInvokedWithResult: (didPop, _) {
-                              if (didPop) return;
-                              _goBack();
-                            },
-                            child: Navigator(
-                              key: _navigatorKey,
-                              initialRoute: '/dashboard',
-                              onGenerateRoute: _onGenerateRoute,
-                              observers: [
-                                _ShellRouteObserver(onRoute: _syncRoute),
-                              ],
-                            ),
+                  );
+
+                  // فاصل السحب — يوسّع اللوحة ويصغّر التطبيق (والعكس).
+                  final divider = MouseRegion(
+                    cursor: SystemMouseCursors.resizeLeftRight,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onHorizontalDragUpdate: (d) {
+                        final dx = d.primaryDelta ?? 0;
+                        // لوحة على اليمين: السحب لليسار يوسّعها — والعكس.
+                        final sign = _whatsSide == 'right' ? -1.0 : 1.0;
+                        setState(() {
+                          _whatsFactor = (_whatsFactor +
+                                  sign * dx / avail)
+                              .clamp(0.25, 0.75);
+                        });
+                      },
+                      onHorizontalDragEnd: (_) => _saveWhatsFactor(),
+                      child: Container(
+                        width: _kWhatsDivider,
+                        color: AppUi.border(context).withValues(alpha: 0.6),
+                        child: Center(
+                          child: Icon(
+                            Icons.drag_indicator_rounded,
+                            size: 12,
+                            color: AppUi.textSecondary(context),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  if (_whatsOpen && _whatsSide == 'right')
-                    Expanded(
-                      child: WhatsAppPanel(
-                        key: const ValueKey('whats-panel'),
-                        onRight: true,
-                        onClose: _toggleWhats,
-                        onToggleSide: () => _setWhatsSide('left'),
                       ),
                     ),
-                ],
+                  );
+
+                  final appContent = Expanded(
+                    child: MouseRegion(
+                      onEnter: _whatsHover && _whatsOpen
+                          ? (_) => setState(() => _appHovered = true)
+                          : null,
+                      onExit: _whatsHover && _whatsOpen
+                          ? (_) => setState(() => _appHovered = false)
+                          : null,
+                      child: Column(
+                        children: [
+                          _WindowsTitleBar(
+                            title: title,
+                            breadcrumb: canGoBack ? 'الرئيسية' : null,
+                            showBack: canGoBack,
+                            onBack: _goBack,
+                            onHome: _goHome,
+                            alertCount: _activeAlerts.length,
+                            onAlerts: _openAlerts,
+                            onToggleTheme: _toggleTheme,
+                            onSettings: () => _openRoot('/settings'),
+                          ),
+                          // شريط ثابت معلّق فوق المحتوى مباشرة — بلا ملاحظات.
+                          TimaHeaderPanel(
+                            icon: _routeIconFor(_currentRoute),
+                            title: barTitle,
+                          ),
+                          Expanded(
+                            child: PopScope(
+                              canPop: false,
+                              onPopInvokedWithResult: (didPop, _) {
+                                if (didPop) return;
+                                _goBack();
+                              },
+                              child: Navigator(
+                                key: _navigatorKey,
+                                initialRoute: '/dashboard',
+                                onGenerateRoute: _onGenerateRoute,
+                                observers: [
+                                  _ShellRouteObserver(onRoute: _syncRoute),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+
+                  return Row(
+                    children: [
+                      if (_whatsOpen && _whatsSide == 'left') ...[
+                        whatsappPanel,
+                        divider,
+                      ],
+                      WindowsSidebar(
+                        user: widget.user,
+                        selectedRoute: _selectedRoute,
+                        onSelect: (route) => route == '/whatsapp'
+                            ? _toggleWhats()
+                            : _openRoot(route),
+                        onLogout: _logout,
+                        collapsed: _sidebarCollapsed,
+                        onToggleCollapse: _toggleSidebar,
+                      ),
+                      appContent,
+                      if (_whatsOpen && _whatsSide == 'right') ...[
+                        divider,
+                        whatsappPanel,
+                      ],
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -581,6 +705,31 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
 class _RefreshIntent extends Intent {
   const _RefreshIntent();
+}
+
+/// تحيّة حسب الوقت — تُستخدم في الشريط الثابت أعلى اللوحة.
+String _greetingText() {
+  final hour = DateTime.now().hour;
+  if (hour < 12) return 'صباح الخير';
+  if (hour < 17) return 'طاب يومك';
+  return 'مساء الخير';
+}
+
+/// أيقونة المسار للشريط الثابت — من بنود الشريط الجانبي وبقيّة المسارات.
+IconData _routeIconFor(String route) {
+  for (final group in kShellNavGroups) {
+    for (final item in group.items) {
+      if (item.route == route) return item.selectedIcon;
+    }
+  }
+  switch (route) {
+    case '/import_pending':
+      return Icons.upload_file_rounded;
+    case '/office_setup':
+      return Icons.storefront_rounded;
+    default:
+      return Icons.dashboard_rounded;
+  }
 }
 
 class _ToggleSidebarIntent extends Intent {
@@ -1008,13 +1157,7 @@ class _DashboardPageState extends State<DashboardPage>
   AppDatabase get db => widget.db;
   User get user => widget.user;
 
-  String _greeting() {
-    final hour = DateTime.now().hour;
-    if (hour < 12) return 'صباح الخير';
-    if (hour < 17) return 'طاب يومك';
-    return 'مساء الخير';
-  }
-
+  
   /// يرنّ مرة واحدة لكل مجموعة تنبيهات جديدة.
   void _announceWarnings(List<CashAlert> warnings) {
     if (warnings.isEmpty) return;
@@ -1126,23 +1269,7 @@ class _DashboardPageState extends State<DashboardPage>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          TimaHeaderPanel(
-                            icon: Icons.waving_hand_rounded,
-                            title: '${_greeting()}، ${user.username}',
-                            subtitle:
-                                'مكتب ${user.branch} • ${_formatToday(today)}',
-                            trailing: TimaStatusPill(
-                              label: todayCount == 0
-                                  ? 'لا حركات اليوم'
-                                  : '$todayCount حركة اليوم',
-                              color: todayCount == 0
-                                  ? AppColors.neutral300
-                                  : AppColors.brandGoldLight,
-                              icon: Icons.event_available_rounded,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
+                          
                           // ---- البحث الشامل ----
                           _SearchPanel(
                             controller: _searchCtrl,
@@ -1269,24 +1396,7 @@ class _DashboardPageState extends State<DashboardPage>
     );
   }
 
-  static String _formatToday(DateTime date) {
-    const months = [
-      'يناير',
-      'فبراير',
-      'مارس',
-      'أبريل',
-      'مايو',
-      'يونيو',
-      'يوليو',
-      'أغسطس',
-      'سبتمبر',
-      'أكتوبر',
-      'نوفمبر',
-      'ديسمبر',
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
-}
 
 // ---------------------------------------------------------------------------
 // البحث الشامل والتصفية

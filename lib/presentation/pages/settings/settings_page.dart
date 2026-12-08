@@ -7,12 +7,14 @@ import 'package:flutter/material.dart';
 import '../../../core/storage/app_database.dart';
 import '../../../core/storage/device_settings.dart';
 import '../../../core/services/app_sound.dart';
+import '../../../core/services/whatsapp_service.dart';
 import '../../../core/utils/currency_denoms.dart';
 import '../../../core/utils/password_hash.dart';
 import '../../../core/services/telegram_config.dart';
 import '../../../core/services/telegram_notifier.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../shell/shell_scope.dart';
 import '../../widgets/app_ui.dart';
 import '../../widgets/receipt_settings_card.dart';
 import '../cashbox/currency_editor_page.dart';
@@ -50,6 +52,12 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _denomsEnabled = true;
   final Map<int, TextEditingController> _minCtrl = {};
 
+  // ---- تخصيصات واجهة واتساب ----
+  bool _whatsBackground = true;
+  bool _whatsHover = true;
+  String _whatsSidePref = 'right';
+  double _whatsWidth = 0.5;
+
   @override
   void initState() {
     super.initState();
@@ -73,12 +81,20 @@ class _SettingsPageState extends State<SettingsPage> {
     final tg = await DeviceSettings.alertViaTelegram();
     final denoms = await DeviceSettings.denomsEnabled();
     final mins = await DeviceSettings.allMinBalances();
+    final whatsBg = await DeviceSettings.whatsappBackground();
+    final whatsHover = await DeviceSettings.whatsappHoverExpand();
+    final whatsSide = await DeviceSettings.whatsappSide();
+    final whatsWidth = await DeviceSettings.whatsappWidth();
     if (!mounted) return;
     setState(() {
       _alertsEnabled = enabled;
       _alertEmptyDenom = empty;
       _alertViaTg = tg;
       _denomsEnabled = denoms;
+      _whatsBackground = whatsBg;
+      _whatsHover = whatsHover;
+      _whatsSidePref = whatsSide;
+      _whatsWidth = whatsWidth;
       for (final c in _minCtrl.values) {
         c.dispose();
       }
@@ -174,6 +190,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final changed = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
+        // اسم المسار يُبقي العنوان الثابت في الغلاف صحيحاً.
+        settings: const RouteSettings(name: '/add_currency'),
         builder: (_) =>
             CurrencyEditorPage(db: widget.db, currency: currency),
       ),
@@ -643,6 +661,7 @@ class _SettingsPageState extends State<SettingsPage> {
     (Icons.person_rounded, 'الحساب'),
     (Icons.palette_rounded, 'المظهر'),
     (Icons.notifications_active_rounded, 'الإشعارات والتنبيهات'),
+    (Icons.chat_rounded, 'واجهة واتساب'),
     (Icons.receipt_long_rounded, 'الإيصال والطباعة'),
     (Icons.currency_exchange_rounded, 'العملات والفئات'),
     (Icons.supervised_user_circle_rounded, 'حسابات الموظفين'),
@@ -652,8 +671,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isAdmin = _currentUser.role == "admin";
-
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: timaMaybeAppBar(context, title: "الإعدادات"),
@@ -661,30 +678,6 @@ class _SettingsPageState extends State<SettingsPage> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 820;
-
-            final header = Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppDims.pagePadding,
-                16,
-                AppDims.pagePadding,
-                0,
-              ),
-              child: TimaContentWidth(
-                child: TimaHeaderPanel(
-                  icon: Icons.settings_suggest_rounded,
-                  title: "إعدادات تيما",
-                  subtitle:
-                      "المستخدم: ${_currentUser.username} - الفرع: ${_currentUser.branch}",
-                  trailing: TimaStatusPill(
-                    label: isAdmin ? "مدير" : "مستخدم",
-                    color: isAdmin ? AppColors.brandGold : AppColors.ocean,
-                    icon: isAdmin
-                        ? Icons.admin_panel_settings_rounded
-                        : Icons.person_rounded,
-                  ),
-                ),
-              ),
-            );
 
             final content = Expanded(
               child: Scrollbar(
@@ -706,7 +699,6 @@ class _SettingsPageState extends State<SettingsPage> {
             if (!wide) {
               return Column(
                 children: [
-                  header,
                   _navHorizontal(context),
                   content,
                 ],
@@ -715,7 +707,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
             return Column(
               children: [
-                header,
                 Expanded(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -822,14 +813,16 @@ class _SettingsPageState extends State<SettingsPage> {
       case 2:
         return _alertsSection(context);
       case 3:
-        return const [SizedBox(height: 4), ReceiptSettingsCard()];
+        return _whatsappSection(context);
       case 4:
-        return _currenciesSection(context);
+        return const [SizedBox(height: 4), ReceiptSettingsCard()];
       case 5:
-        return _usersSection(context);
+        return _currenciesSection(context);
       case 6:
-        return _dataSection(context);
+        return _usersSection(context);
       case 7:
+        return _dataSection(context);
+      case 8:
         return _aboutSection(context);
       default:
         return _accountSection(context);
@@ -1150,6 +1143,174 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ),
     ];
+  }
+
+  // ---- قسم تخصيصات واجهة واتساب ----
+
+  List<Widget> _whatsappSection(BuildContext context) {
+    return [
+      _sectionHeader(
+        context,
+        Icons.chat_rounded,
+        'واجهة واتساب',
+        'تخصيص لوحة واتساب ويب داخل التطبيق',
+      ),
+      Card(
+        child: SwitchListTile(
+          secondary: Icon(
+            Icons.sync_rounded,
+            color: _whatsBackground
+                ? const Color(0xFF25D366)
+                : AppColors.neutral500,
+          ),
+          title: const Text(
+            'مزامنة واتساب في الخلفية',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          subtitle: Text(
+            _whatsBackground
+                ? 'يعمل واتساب في الخلفية منذ تشغيل التطبيق — يفتح فوراً عند الطلب وتصل الرسائل حتى واللوحة مغلقة'
+                : 'يُحمَّل واتساب عند فتح اللوحة فقط، ويُغلق عند إغلاقها',
+          ),
+          value: _whatsBackground,
+          onChanged: (v) async {
+            await DeviceSettings.saveWhatsappBackground(v);
+            if (!v) {
+              // إيقاف المزامنة يُغلق المحرك فوراً.
+              await WhatsAppService.release();
+            } else {
+              WhatsAppService.preloadIfEnabled();
+            }
+            if (mounted && context.mounted) {
+              setState(() => _whatsBackground = v);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    v
+                        ? 'تم تفعيل مزامنة واتساب في الخلفية'
+                        : 'تم إيقاف المزامنة في الخلفية',
+                  ),
+                ),
+              );
+            }
+          },
+        ),
+      ),
+      const SizedBox(height: 10),
+      Card(
+        child: SwitchListTile(
+          secondary: Icon(
+            Icons.open_with_rounded,
+            color: _whatsHover ? AppColors.ocean : AppColors.neutral500,
+          ),
+          title: const Text(
+            'التكبير عند مرور المؤشر',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          subtitle: Text(
+            _whatsHover
+                ? 'يتوسّع قسم واتساب عند مرور المؤشر فوقه ويصغر النصف الآخر — والعكس عند مرور المؤشر على التطبيق'
+                : 'موقوف — يبقى العرض كما ضبطته بالسحب',
+          ),
+          value: _whatsHover,
+          onChanged: (v) async {
+            await DeviceSettings.saveWhatsappHoverExpand(v);
+            if (mounted && context.mounted) {
+              setState(() => _whatsHover = v);
+            }
+          },
+        ),
+      ),
+      const SizedBox(height: 10),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const TimaSectionTitle(
+                icon: Icons.tune_rounded,
+                title: 'الجهة والعرض',
+                subtitle: 'أين تظهر اللوحة وكم تأخذ من عرض الشاشة',
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Text(
+                    'الجهة',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(width: 12),
+                  ChoiceChip(
+                    label: const Text('على اليمين'),
+                    selected: _whatsSidePref == 'right',
+                    onSelected: (_) => _applyWhatsSide('right'),
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: const Text('على اليسار'),
+                    selected: _whatsSidePref == 'left',
+                    onSelected: (_) => _applyWhatsSide('left'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Text('العرض', style: TextStyle(fontWeight: FontWeight.w700)),
+                  Expanded(
+                    child: Slider(
+                      value: _whatsWidth,
+                      min: 0.30,
+                      max: 0.70,
+                      divisions: 8,
+                      label: '${(_whatsWidth * 100).round()}٪',
+                      onChanged: (v) => setState(() => _whatsWidth = v),
+                      onChangeEnd: (v) => DeviceSettings.saveWhatsappWidth(v),
+                    ),
+                  ),
+                  Text(
+                    '${(_whatsWidth * 100).round()}٪',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: AppUi.textSecondary(context),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'يمكنك أيضاً سحب الفاصل بين اللوحة والتطبيق لتغيير العرض مباشرة، '
+                'ويُطوى القائمة الجانبية تلقائياً عند فتح اللوحة.',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: AppUi.textSecondary(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 10),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.open_in_new_rounded, color: AppColors.info),
+          title: const Text('فتح واتساب ويب الآن'),
+          subtitle: const Text('يفتح اللوحة في الغلاف مباشرة'),
+          trailing: const Icon(Icons.chevron_left_rounded),
+          onTap: () {
+            // اللوحة تظهر بجانب الإعدادات مباشرة — لا حاجة للتنقل.
+            ShellScope.of(context).openWhatsApp?.call();
+          },
+        ),
+      ),
+    ];
+  }
+
+  void _applyWhatsSide(String side) {
+    setState(() => _whatsSidePref = side);
+    DeviceSettings.saveWhatsappSide(side);
+    ShellScope.of(context).applyWhatsSide?.call(side);
   }
 
   List<Widget> _currenciesSection(BuildContext context) {

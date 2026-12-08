@@ -7,6 +7,12 @@ class ShellScope extends InheritedWidget {
   final VoidCallback goHome;
   final VoidCallback goBack;
 
+  /// يفتح لوحة واتساب ويب من الغلاف (اختياري).
+  final VoidCallback? openWhatsApp;
+
+  /// يطبّق جانب عرض لوحة واتساب فوراً (اختياري).
+  final void Function(String side)? applyWhatsSide;
+
   const ShellScope({
     super.key,
     required this.currentRoute,
@@ -14,6 +20,8 @@ class ShellScope extends InheritedWidget {
     required this.open,
     required this.goHome,
     required this.goBack,
+    this.openWhatsApp,
+    this.applyWhatsSide,
     required super.child,
   });
 

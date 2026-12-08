@@ -136,6 +136,47 @@ class DeviceSettings {
     await _write(data);
   }
 
+  /// مزامنة واتساب في الخلفية: يُحمَّل واتساب ويب عند التشغيل ويبقى
+  /// حيّاً وإن أُغلقت اللوحة — الفتح الفوري والرسائل تصل في الخلفية.
+  static Future<bool> whatsappBackground() async {
+    final data = await _read();
+    final value = data['whatsappBackground'];
+    return value is bool ? value : true;
+  }
+
+  static Future<void> saveWhatsappBackground(bool value) async {
+    final data = await _read();
+    data['whatsappBackground'] = value;
+    await _write(data);
+  }
+
+  /// تكبير قسم الواتساب تلقائياً عند مرور المؤشر فوقه (والعكس للنصف الآخر).
+  static Future<bool> whatsappHoverExpand() async {
+    final data = await _read();
+    final value = data['whatsappHoverExpand'];
+    return value is bool ? value : true;
+  }
+
+  static Future<void> saveWhatsappHoverExpand(bool value) async {
+    final data = await _read();
+    data['whatsappHoverExpand'] = value;
+    await _write(data);
+  }
+
+  /// عرض لوحة واتساب كنسبة من المساحة المتاحة (0.30–0.70، افتراضي 0.50).
+  static Future<double> whatsappWidth() async {
+    final data = await _read();
+    final value = data['whatsappWidth'];
+    final w = value is num ? value.toDouble() : 0.5;
+    return w.clamp(0.30, 0.70);
+  }
+
+  static Future<void> saveWhatsappWidth(double value) async {
+    final data = await _read();
+    data['whatsappWidth'] = value.clamp(0.30, 0.70);
+    await _write(data);
+  }
+
   // --- Sound preference ---
   /// أصوات التطبيق مفعّلة افتراضياً ما لم يكتمها المستخدم.
   static Future<bool> getSoundEnabled() async {

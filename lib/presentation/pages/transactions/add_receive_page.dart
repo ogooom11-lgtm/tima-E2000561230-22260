@@ -340,15 +340,7 @@ class _AddReceivePageState extends State<AddReceivePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-            TimaHeaderPanel(
-              icon: Icons.move_to_inbox_rounded,
-              title: _isEditMode ? "تعديل حركة استلام" : "تسجيل حركة استلام",
-              subtitle: "تدخل المبالغ المستلمة إلى الصندوق بعد جرد فئاتها.",
-              startColor: AppColors.success,
-              endColor: AppColors.brandGreenDark,
-            ),
-            const SizedBox(height: 16),
-            TimaPanel(
+                        TimaPanel(
               child: Column(
                 children: [
             TextFormField(

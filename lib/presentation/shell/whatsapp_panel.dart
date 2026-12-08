@@ -3,12 +3,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:webview_windows/webview_windows.dart';
 
+import '../../core/services/whatsapp_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../widgets/app_ui.dart';
 
-/// لوحة واتساب ويب — تشغل نصف الشاشة (يميناً أو يساراً حسب اختيار
-/// المستخدم) بينما يبقى التطبيق يعمل بشكل طبيعي في النصف الآخر.
+/// لوحة واتساب ويب — تُظهر محرك `WhatsAppService` المشترك، لتفتح فوراً
+/// عند وجود مزامنة خلفية، ويعاد استخدامها بين الفتح والإغلاق.
 class WhatsAppPanel extends StatefulWidget {
   /// هل اللوحة معروضة على يمين الشاشة؟ (false = يسار).
   final bool onRight;
@@ -35,40 +36,29 @@ class _WhatsAppPanelState extends State<WhatsAppPanel> {
   @override
   void initState() {
     super.initState();
-    _init();
+    _attach();
   }
 
-  Future<void> _init() async {
-    try {
-      final controller = WebviewController();
-      await controller.initialize();
-      await controller.setPopupWindowPolicy(
-        WebviewPopupWindowPolicy.sameWindow,
-      );
-      await controller.loadUrl('https://web.whatsapp.com');
-      if (!mounted) {
-        controller.dispose();
-        return;
-      }
+  Future<void> _attach() async {
+    // فتح فوري إن كان المحرك جاهزاً في الخلفية.
+    if (WhatsAppService.isReady) {
       setState(() {
-        _controller = controller;
+        _controller = WhatsAppService.controller;
         _loading = false;
       });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = Platform.isWindows
-            ? 'تعذّر تشغيل واتساب ويب — تأكد من تثبيت WebView2 Runtime من مايكروسوفت.'
-            : 'لوحة واتساب ويب متاحة على نظام ويندوز فقط.';
-      });
+      return;
     }
-  }
-
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
+    final controller = await WhatsAppService.ensureReady();
+    if (!mounted) return;
+    setState(() {
+      _controller = controller;
+      _loading = false;
+      _error = controller == null
+          ? (Platform.isWindows
+                ? 'تعذّر تشغيل واتساب ويب — تأكد من تثبيت WebView2 Runtime من مايكروسوفت.'
+                : 'لوحة واتساب ويب متاحة على نظام ويندوز فقط.')
+          : null;
+    });
   }
 
   void _openInBrowser() {
@@ -84,14 +74,6 @@ class _WhatsAppPanelState extends State<WhatsAppPanel> {
     return Container(
       decoration: BoxDecoration(
         color: dark ? AppColors.darkBackground : AppColors.lightBackground,
-        border: BorderDirectional(
-          start: widget.onRight
-              ? BorderSide(color: AppUi.borderStrong(context))
-              : BorderSide.none,
-          end: widget.onRight
-              ? BorderSide.none
-              : BorderSide(color: AppUi.borderStrong(context)),
-        ),
       ),
       child: Column(
         children: [

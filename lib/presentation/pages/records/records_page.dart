@@ -207,20 +207,7 @@ class _RecordsPageState extends State<RecordsPage> with TxActions<RecordsPage> {
             ? const TimaLoader(message: 'جارٍ تحميل سجل الحركات…')
             : CustomScrollView(
                 slivers: [
-                  SliverToBoxAdapter(
-                    child: TimaContentWidth(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppDims.pagePadding,
-                          16,
-                          AppDims.pagePadding,
-                          0,
-                        ),
-                        child: _buildHeader(context, statusCounts),
-                      ),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
+                                    SliverToBoxAdapter(
                     child: TimaContentWidth(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(
@@ -342,36 +329,6 @@ class _RecordsPageState extends State<RecordsPage> with TxActions<RecordsPage> {
                     ),
                 ],
               ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context, Map<String, int> statusCounts) {
-    final total = _transactions.length;
-    final pending = statusCounts['معلقة'] ?? 0;
-    final canceled = statusCounts['ملغية'] ?? 0;
-
-    return TimaHeaderPanel(
-      icon: Icons.receipt_long_rounded,
-      title: 'سجل الحركات العام',
-      subtitle: total == 0
-          ? 'لا حركات مسجّلة بعد'
-          : '$total حركة مسجّلة — منها $pending بانتظار التسليم',
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TimaStatusPill(
-            label: 'معلقة $pending',
-            color: AppColors.brandGold,
-            icon: Icons.pending_actions_rounded,
-          ),
-          const SizedBox(width: 6),
-          TimaStatusPill(
-            label: 'ملغية $canceled',
-            color: AppColors.error,
-            icon: Icons.block_rounded,
-          ),
-        ],
       ),
     );
   }

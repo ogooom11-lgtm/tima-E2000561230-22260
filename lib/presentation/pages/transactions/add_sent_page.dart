@@ -356,16 +356,7 @@ class _AddSentPageState extends State<AddSentPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-            const TimaHeaderPanel(
-              icon: Icons.send_rounded,
-              title: "حركة حوالة صادرة (مرسلة)",
-              subtitle:
-                  "تسجل الحركات المرسلة بمبلغ موجب ويتم عد الفئات المستلمة يدوياً للمطابقة.",
-              startColor: AppColors.info,
-              endColor: AppColors.brandGreenDark,
-            ),
-            const SizedBox(height: 20),
-
+            const 
             Card(
               elevation: 0,
               shape: RoundedRectangleBorder(

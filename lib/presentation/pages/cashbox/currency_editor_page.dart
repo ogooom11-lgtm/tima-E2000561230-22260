@@ -146,17 +146,7 @@ class _CurrencyEditorPageState extends State<CurrencyEditorPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TimaHeaderPanel(
-                      icon: _isEdit
-                          ? Icons.edit_rounded
-                          : Icons.add_card_rounded,
-                      title: _isEdit
-                          ? 'تعديل بيانات العملة'
-                          : 'إضافة عملة جديدة',
-                      subtitle:
-                          'حدّد الرمز والاسم وسعر الصرف، ثم انتقِ الفئات الورقية بالنقر',
-                    ),
-                    const SizedBox(height: AppDims.sectionGap),
+                                        const SizedBox(height: AppDims.sectionGap),
 
                     // ---- البيانات الأساسية ----
                     TimaPanel(
