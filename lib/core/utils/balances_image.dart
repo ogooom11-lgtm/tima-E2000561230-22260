@@ -154,7 +154,7 @@ Future<Uint8List> renderBalancesImage({
       ..color = _line
       ..strokeWidth = 1.4,
   );
-  _rtl(c, 'تيما — نظام إدارة الحوالات', right: right, y: h - footerH + 26,
+  _rtl(c, 'رصين — نظام إدارة الحوالات', right: right, y: h - footerH + 26,
       size: 16, color: _muted, weight: FontWeight.w600, maxW: w - pad * 2);
   _ltr(c, '${rows.length} عملة', left: pad, y: h - footerH + 26, size: 16,
       color: _muted, weight: FontWeight.w600);

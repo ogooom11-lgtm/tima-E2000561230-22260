@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../storage/device_settings.dart';
 
-/// نغمات تيما المميزة.
+/// نغمات رصين المميزة.
 enum TimaSound {
   /// تنبيه الأرصدة — ثلاث نغمات صاعدة هادئة.
   alert('sounds/tima_alert.wav'),

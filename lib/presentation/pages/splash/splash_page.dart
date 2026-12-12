@@ -172,7 +172,7 @@ class _SplashPageState extends State<SplashPage>
                       ),
                       const SizedBox(height: 26),
                       const Text(
-                        'تيما المالي',
+                        'رصين المالي',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 30,

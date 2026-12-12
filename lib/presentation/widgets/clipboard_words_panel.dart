@@ -157,7 +157,7 @@ class _ClipboardWordsPanelState extends State<ClipboardWordsPanel>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _windowActive = state == AppLifecycleState.resumed;
-    // العودة إلى نافذة تيما بعد النسخ من برنامج آخر.
+    // العودة إلى نافذة رصين بعد النسخ من برنامج آخر.
     if (_windowActive && widget.watchClipboard) _pollClipboard();
   }
 
@@ -420,7 +420,7 @@ class _ClipboardWordsPanelState extends State<ClipboardWordsPanel>
       icon: Icons.content_paste_rounded,
       title: 'لا يوجد نص بعد',
       subtitle:
-          'انسخ رسالة الحوالة (Ctrl+C) من أي برنامج، وستظهر كلماتها هنا تلقائياً عند العودة إلى تيما.',
+          'انسخ رسالة الحوالة (Ctrl+C) من أي برنامج، وستظهر كلماتها هنا تلقائياً عند العودة إلى رصين.',
       action: FilledButton.icon(
         onPressed: () => _loadFromClipboard(force: true),
         icon: const Icon(Icons.content_paste_go_rounded),

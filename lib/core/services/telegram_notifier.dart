@@ -27,7 +27,7 @@ class TelegramNotifier {
       token: TelegramConfig.botToken,
       chatId: chatId,
     );
-    final sent = await _sendTo(chatId, '✅ تم ربط تطبيق تيما المالي بنجاح');
+    final sent = await _sendTo(chatId, '✅ تم ربط تطبيق رصين المالي بنجاح');
     return sent;
   }
 

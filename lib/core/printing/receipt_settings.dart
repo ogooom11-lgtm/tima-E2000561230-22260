@@ -40,7 +40,7 @@ class ReceiptSettings {
   /// إظهار الشعار أصلاً.
   final bool showLogo;
 
-  /// مسار صورة شعار مخصّصة — `null` يعني شعار تيما المدمج.
+  /// مسار صورة شعار مخصّصة — `null` يعني شعار رصين المدمج.
   final String? logoPath;
 
   /// موضع الشعار على الإيصال.
@@ -84,7 +84,7 @@ class ReceiptSettings {
 
   const ReceiptSettings({
     this.title = 'إيصال تسليم',
-    this.footerMessage = 'شكراً لتعاملكم مع تيما',
+    this.footerMessage = 'شكراً لتعاملكم مع رصين',
     this.showOfficeName = true,
     this.showLogo = true,
     this.logoPath,

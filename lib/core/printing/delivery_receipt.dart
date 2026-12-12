@@ -188,7 +188,7 @@ class DeliveryReceiptService {
   static String _fmtDenom(double d) =>
       d == d.roundToDouble() ? d.toInt().toString() : d.toString();
 
-  /// يقرأ الشعار: الصورة المخصّصة إن وُجدت، وإلا شعار تيما المدمج.
+  /// يقرأ الشعار: الصورة المخصّصة إن وُجدت، وإلا شعار رصين المدمج.
   static Future<Uint8List?> _logoBytes(ReceiptSettings settings) async {
     if (!settings.showLogo) return null;
 

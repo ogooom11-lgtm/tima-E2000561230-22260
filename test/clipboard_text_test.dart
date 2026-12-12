@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tima_one/core/utils/clipboard_text.dart';
+import 'package:raseen_one/core/utils/clipboard_text.dart';
 
 void main() {
   group('trimPunctuation', () {

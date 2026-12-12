@@ -174,7 +174,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
           const SizedBox(height: 5),
           Text(
-            'أدخل بيانات حسابك للمتابعة إلى نظام تيما المالي.',
+            'أدخل بيانات حسابك للمتابعة إلى نظام رصين المالي.',
             textAlign: compact ? TextAlign.center : TextAlign.start,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
@@ -351,7 +351,7 @@ class _BrandPanel extends StatelessWidget {
                     ),
                     const SizedBox(width: 14),
                     const Text(
-                      'تيما المالي',
+                      'رصين المالي',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 24,

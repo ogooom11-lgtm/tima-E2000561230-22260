@@ -486,7 +486,7 @@ class _SettingsPageState extends State<SettingsPage> {
               backupFiles.map(
                 (file) => TelegramNotifier.sendBackupFile(
                   file,
-                  caption: 'نسخة احتياطية من تيما المالي — $stamp',
+                  caption: 'نسخة احتياطية من رصين المالي — $stamp',
                 ),
               ),
             )).every((sent) => sent)
@@ -1661,7 +1661,7 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Column(
             children: [
               Text(
-                "تطبيق تيما المالي v1.0.0",
+                "تطبيق رصين المالي v1.0.0",
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 4),

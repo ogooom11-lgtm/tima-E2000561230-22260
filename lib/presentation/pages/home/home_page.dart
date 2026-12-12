@@ -622,7 +622,7 @@ class _HomePageState extends State<HomePage>
   @override
   Widget build(BuildContext context) {
     final canGoBack = _currentRoute != '/dashboard';
-    final title = kShellTitles[_currentRoute] ?? 'تيما المالي';
+    final title = kShellTitles[_currentRoute] ?? 'رصين المالي';
     // شريط ثابت أعلى المحتوى — بلا ملاحظات، وعنوانه تحيّة في اللوحة.
     final barTitle = _currentRoute == '/dashboard'
         ? '${_greetingText()}، ${widget.user.username}'

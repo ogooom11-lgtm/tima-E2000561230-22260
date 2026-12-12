@@ -400,7 +400,7 @@ class _ReceiptSettingsCardState extends State<ReceiptSettingsCard> {
                         TextButton.icon(
                           onPressed: () => _apply(
                             _settings.copyWith(logoPath: null),
-                            message: 'أُزيل الشعار المخصّص — سيُستخدم شعار تيما',
+                            message: 'أُزيل الشعار المخصّص — سيُستخدم شعار رصين',
                           ),
                           icon: const Icon(Icons.delete_outline_rounded, size: 16),
                           label: const Text('إزالة'),

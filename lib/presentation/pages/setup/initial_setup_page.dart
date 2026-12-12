@@ -82,7 +82,7 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
                       children: [
                         const TimaSectionTitle(
                           icon: Icons.rocket_launch_rounded,
-                          title: 'مرحباً بك في تيما المالي',
+                          title: 'مرحباً بك في رصين المالي',
                           subtitle: 'عرّف مكتبك وأنشئ أول حساب موظف للبدء.',
                         ),
                         const SizedBox(height: 24),
