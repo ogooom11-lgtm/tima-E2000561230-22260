@@ -197,6 +197,6 @@ LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final file = await AppDatabase.databaseFile();
 
-    return NativeDatabase(file, logStatements: true);
+    return NativeDatabase(file, logStatements: false);
   });
 }
