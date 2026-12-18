@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/storage/app_database.dart';
 import '../../../core/utils/currency_denoms.dart';
+import '../../../core/utils/fixed_decimal.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../widgets/app_ui.dart';
 import '../../widgets/denom_validator_dialog.dart';
@@ -71,16 +72,32 @@ class _AddExchangePageState extends State<AddExchangePage> {
     setState(() => _currencies = list);
   }
 
-  void _calculateAmountTo() {
-    final amount = double.tryParse(_amountFromController.text);
-    final rate = double.tryParse(_exchangeRateController.text);
-    if (amount == null || rate == null || rate == 0) {
-      _amountToController.text = "";
-      return;
-    }
+  FixedDecimal _positiveDecimal(String text, int scale) {
+    final value = FixedDecimal.parse(text, scale: scale);
+    if (value.units <= BigInt.zero) throw const FormatException('Positive value required');
+    return value;
+  }
 
-    final result = _operation == "قص" ? amount / rate : amount * rate;
-    _amountToController.text = result.toStringAsFixed(2);
+  void _calculateAmountTo() {
+    try {
+      final amount = _positiveDecimal(_amountFromController.text, 2);
+      final rate = _positiveDecimal(_exchangeRateController.text, 8);
+      final result = _operation == "قص"
+          ? amount.divide(rate, resultScale: 2)
+          : amount.multiply(rate, resultScale: 2);
+      _amountToController.text = result.units > BigInt.zero ? result.toString() : "";
+    } on FormatException {
+      _amountToController.text = "";
+    }
+  }
+
+  String? _validatePositive(String? text, int scale) {
+    try {
+      _positiveDecimal(text ?? '', scale);
+      return null;
+    } on FormatException {
+      return 'أدخل رقماً موجباً بدقة لا تتجاوز $scale منازل عشرية';
+    }
   }
 
   void _swapCurrencies() {
@@ -111,6 +128,7 @@ class _AddExchangePageState extends State<AddExchangePage> {
   }
 
   Future<void> _save() async {
+    _calculateAmountTo();
     if (!_formKey.currentState!.validate() ||
         _currencyFromId == null ||
         _currencyToId == null ||
@@ -388,12 +406,7 @@ class _AddExchangePageState extends State<AddExchangePage> {
                 labelText: "سعر الصرف",
                 prefixIcon: Icon(Icons.price_change),
               ),
-              validator: (value) =>
-                  value == null ||
-                      value.trim().isEmpty ||
-                      double.tryParse(value) == null
-                  ? "مطلوب رقم صالح"
-                  : null,
+              validator: (value) => _validatePositive(value, 8),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
@@ -424,12 +437,7 @@ class _AddExchangePageState extends State<AddExchangePage> {
                 labelText: "المبلغ من",
                 prefixIcon: Icon(Icons.payments),
               ),
-              validator: (value) =>
-                  value == null ||
-                      value.trim().isEmpty ||
-                      double.tryParse(value) == null
-                  ? "مطلوب رقم صالح"
-                  : null,
+              validator: (value) => _validatePositive(value, 2),
             ),
             const SizedBox(height: 12),
             TextFormField(
