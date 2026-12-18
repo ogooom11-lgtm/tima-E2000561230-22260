@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../../../core/services/telegram_credentials.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:file_picker/file_picker.dart';
@@ -78,7 +79,7 @@ class _SupportPageState extends State<SupportPage> {
   Future<void> deliver(Map<String,dynamic> row) async {
     final id = row['id'] as int;
     final service = SupportTelegramService(
-      token: (Platform.environment['FINAXIS_SUPPORT_BOT_TOKEN'] ?? '').trim(),
+      token: TelegramCredentials.supportToken,
       chatId: (Platform.environment['FINAXIS_SUPPORT_CHAT_ID'] ?? '8597783492').trim(),
     );
     var messageId = row['telegram_message_id'] as int?;
@@ -108,7 +109,7 @@ class _SupportPageState extends State<SupportPage> {
 
   Future<void> flushRevisions() async {
     final service = SupportTelegramService(
-      token: (Platform.environment['FINAXIS_SUPPORT_BOT_TOKEN'] ?? '').trim(),
+      token: TelegramCredentials.supportToken,
       chatId: (Platform.environment['FINAXIS_SUPPORT_CHAT_ID'] ?? '8597783492').trim(),
     );
     for (final row in await repo.pendingRevisions()) {
