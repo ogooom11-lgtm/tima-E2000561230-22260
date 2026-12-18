@@ -91,16 +91,6 @@ class _AddSentPageState extends State<AddSentPage> {
         .join(", ");
   }
 
-  String _trimNum(double v) {
-    if (v.isNaN || v.isInfinite) return "";
-    var s = v.toStringAsFixed(2);
-    if (s.contains('.')) {
-      s = s.replaceFirst(RegExp(r'0+$'), '');
-      s = s.replaceFirst(RegExp(r'\.$'), '');
-    }
-    return s;
-  }
-
   /// يحسب المبلغ المرسل تلقائياً من المستلم وسعر الصرف عند تفعيل التحويل:
   /// ضرب = المستلم × السعر، قص = المستلم ÷ السعر.
   void _recalcSent() {
