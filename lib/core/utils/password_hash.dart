@@ -3,16 +3,12 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
-/// تجزئة كلمات المرور بملح عشوائي قبل تخزينها.
-///
-/// الصيغة المحفوظة: `sha256$<salt>$<hash>` حيث يجري التجزئة على ثلاث
-/// جولات من SHA-256 مربوطة بالملح. كلمات المرور القديمة (المخزّنة كنص
-/// صريح) تبقى مقبولة وتُرقّى تلقائياً عند أول دخول ناجح.
+/// PBKDF2-HMAC-SHA256 password storage with random salt.
 class PasswordHash {
   PasswordHash._();
 
-  static const String _prefix = 'sha256';
-  static const int _rounds = 3;
+  static const String _prefix = 'pbkdf2-sha256-v1';
+  static const int _rounds = 600000;
 
   /// ملح عشوائي آمن (16 بايت) بترميز base64url.
   static String newSalt([Random? random]) {
@@ -21,14 +17,18 @@ class PasswordHash {
     return base64UrlEncode(bytes);
   }
 
-  /// تجزئة كلمة المرور مع الملح — ثلاث جولات من SHA-256.
+  /// Derive a 256-bit key using PBKDF2-HMAC-SHA256.
   static String hash(String password, String salt) {
-    List<int> bytes = utf8.encode('$salt:$password');
-    final saltBytes = utf8.encode(salt);
-    for (var i = 0; i < _rounds; i++) {
-      bytes = sha256.convert([...bytes, ...saltBytes]).bytes;
+    final mac = Hmac(sha256, utf8.encode(password));
+    var u = mac.convert([...base64Url.decode(salt), 0, 0, 0, 1]).bytes;
+    final result = List<int>.of(u);
+    for (var i = 1; i < _rounds; i++) {
+      u = mac.convert(u).bytes;
+      for (var j = 0; j < result.length; j++) {
+        result[j] ^= u[j];
+      }
     }
-    return base64UrlEncode(bytes);
+    return base64UrlEncode(result);
   }
 
   /// يبني القيمة المحفوظة ل كلمة مرور جديدة.
@@ -45,16 +45,44 @@ class PasswordHash {
   /// يعيد `ok` عند التطابق، و`legacy` = true إذا كان التخزين بنص صريح
   /// (يحتاج المُستدعي إلى ترقيته إلى صيغة مجزّأة).
   static PasswordCheck check(String password, String stored) {
-    if (isHashed(stored)) {
-      final parts = stored.split('\$');
-      if (parts.length == 3) {
-        final ok = _constantTimeEquals(hash(password, parts[1]), parts[2]);
-        return PasswordCheck(ok, false);
-      }
-      // صيغة تالفة تبدأ بالبادئة بالخطأ — نعاملها كنص صريح.
+    if (!isHashed(stored)) return const PasswordCheck(false, false);
+    final parts = stored.split('\
+  }
+
+  /// مقارنة بزمن ثابت تحمي من التوقيت الجانبي (ولو بسيطة).
+  static bool _constantTimeEquals(String a, String b) {
+    final ba = utf8.encode(a);
+    final bb = utf8.encode(b);
+    var diff = ba.length ^ bb.length;
+    final n = max(ba.length, bb.length);
+    for (var i = 0; i < n; i++) {
+      diff |= (i < ba.length ? ba[i] : 0) ^ (i < bb.length ? bb[i] : 0);
     }
-    final ok = _constantTimeEquals(password, stored);
-    return PasswordCheck(ok, ok);
+    return diff == 0;
+  }
+}
+
+/// نتيجة التحقق من كلمة المرور.
+class PasswordCheck {
+  /// هل كلمة المرور صحيحة؟
+  final bool ok;
+
+  /// هل كانت مخزّنة كنص صريح (بحاجة إلى ترقية)؟
+  final bool legacy;
+
+  const PasswordCheck(this.ok, this.legacy);
+}
+);
+    if (parts.length != 3) return const PasswordCheck(false, false);
+    try {
+      if (base64Url.decode(parts[1]).length != 16 ||
+          base64Url.decode(parts[2]).length != 32) {
+        return const PasswordCheck(false, false);
+      }
+      return PasswordCheck(_constantTimeEquals(hash(password, parts[1]), parts[2]), false);
+    } on FormatException {
+      return const PasswordCheck(false, false);
+    }
   }
 
   /// مقارنة بزمن ثابت تحمي من التوقيت الجانبي (ولو بسيطة).
