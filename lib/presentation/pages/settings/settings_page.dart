@@ -1639,24 +1639,44 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   List<Widget> _aboutSection(BuildContext context) {
+    final theme = Theme.of(context);
+    const company = String.fromEnvironment('FINAXIS_COMPANY', defaultValue: 'غير محدد');
+    const email = String.fromEnvironment('FINAXIS_SUPPORT_EMAIL', defaultValue: 'غير محدد');
+    const phone = String.fromEnvironment('FINAXIS_SUPPORT_PHONE', defaultValue: 'غير محدد');
+    const website = String.fromEnvironment('FINAXIS_WEBSITE', defaultValue: 'غير محدد');
     return [
-      _sectionHeader(context, Icons.info_rounded, 'حول التطبيق', 'معلومات النسخة'),
+      _sectionHeader(context, Icons.info_rounded, 'حول التطبيق', 'معلومات النسخة والدعم الفني'),
       Card(
         elevation: 0,
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              Text(
-                "تطبيق FinAxis v1.0.0",
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                "نظام محاسبي ذكي لإدارة العملات، الصناديق، والحركات المالية المتقدمة محليًا بشكل تفاعلي وآمن في سوريا.",
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              Image.asset('assets/images/app_icon.png', width: 84, height: 84, fit: BoxFit.contain),
+              const SizedBox(height: 16),
+              Text('FinAxis', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+              const Text('FINANCE AXIS'),
+              const SizedBox(height: 8),
+              const Text('The Axis of Financial Control', textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              const Chip(label: Text('v1.0.0')),
+              const SizedBox(height: 12),
+              const Text('نظام إدارة الصرافة والحوالات والصناديق المالية', textAlign: TextAlign.center),
+              const Divider(height: 40),
+              Text('الشركة والدعم الفني', style: theme.textTheme.titleMedium),
+              for (final item in [
+                (Icons.business_rounded, 'الشركة المطورة', company),
+                (Icons.email_outlined, 'البريد الإلكتروني', email),
+                (Icons.phone_outlined, 'خدمة العملاء', phone),
+                (Icons.language_rounded, 'الموقع الرسمي', website),
+              ])
+                ListTile(
+                  leading: Icon(item.$1),
+                  title: Text(item.$2),
+                  subtitle: SelectableText(item.$3),
+                ),
+              const Divider(height: 32),
+              Text('FinAxis © 2026', style: theme.textTheme.bodySmall),
             ],
           ),
         ),
