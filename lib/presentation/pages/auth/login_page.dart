@@ -23,6 +23,7 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
   final _passwordFocus = FocusNode();
 
+  bool _rememberMe = false;
   bool _loading = false;
   bool _obscure = true;
 
@@ -57,7 +58,11 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
-    await DeviceSettings.clearRememberedUser();
+    if (_rememberMe) {
+      await DeviceSettings.rememberUser(user.id);
+    } else {
+      await DeviceSettings.clearRememberedUser();
+    }
 
     if (!mounted) return;
     final setupDone = await DeviceSettings.isOfficeSetupCompleted();
@@ -208,11 +213,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.account_balance_rounded,
-                  color: Colors.white,
-                  size: 28,
-                ),
+                child: Image.asset('assets/images/app_icon.png', fit: BoxFit.contain),
               ),
             ),
             const SizedBox(height: 18),
@@ -278,6 +279,13 @@ class _LoginPageState extends State<LoginPage> {
                 value == null || value.isEmpty ? 'أدخل كلمة المرور' : null,
           ),
           const SizedBox(height: 8),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: const Text('تذكرني على هذا الجهاز'),
+            value: _rememberMe,
+            onChanged: _loading ? null : (value) => setState(() => _rememberMe = value ?? false),
+          ),
           TextButton(
             onPressed: _loading ? null : _forgotPassword,
             child: const Text('نسيت كلمة المرور؟'),
@@ -384,11 +392,7 @@ class _BrandPanel extends StatelessWidget {
                           color: Colors.white.withValues(alpha: 0.16),
                         ),
                       ),
-                      child: const Icon(
-                        Icons.account_balance_rounded,
-                        color: Colors.white,
-                        size: 24,
-                      ),
+                      child: Image.asset('assets/images/app_icon.png', fit: BoxFit.contain),
                     ),
                     const SizedBox(width: 14),
                     const Text(
