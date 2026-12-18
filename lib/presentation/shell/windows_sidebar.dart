@@ -281,7 +281,7 @@ class _SidebarBrand extends StatelessWidget {
           ),
         ],
       ),
-      child: Image.asset('assets/images/app_icon.png', fit: BoxFit.contain),
+      child: Image.asset(Theme.of(context).brightness == Brightness.dark ? 'assets/images/finaxis_logo_gold.png' : 'assets/images/finaxis_logo_framed.png', fit: BoxFit.contain),
     );
 
     return Container(
