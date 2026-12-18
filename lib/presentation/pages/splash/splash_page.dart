@@ -75,25 +75,6 @@ class _SplashPageState extends State<SplashPage>
       return;
     }
 
-    try {
-      final rememberedId = await DeviceSettings.rememberedUserId();
-      if (rememberedId != null) {
-        final user = await widget.db.getUserById(rememberedId);
-        if (user != null && mounted) {
-          final setupDone = await DeviceSettings.isOfficeSetupCompleted();
-          if (!mounted) return;
-          Navigator.pushReplacementNamed(
-            context,
-            setupDone ? '/home' : '/office_setup',
-            arguments: user,
-          );
-          return;
-        }
-      }
-    } catch (e) {
-      debugPrint('Remember-me check failed: $e');
-    }
-
     if (!mounted) return;
     Navigator.pushReplacementNamed(context, '/login');
   }
