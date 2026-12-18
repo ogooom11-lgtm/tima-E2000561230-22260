@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'core/services/app_sound.dart';
+import 'core/services/telegram_credentials.dart';
 import 'core/storage/app_database.dart';
 import 'core/storage/device_settings.dart';
 import 'core/theme/app_theme.dart';
@@ -52,6 +53,7 @@ Future<bool> _acquireSingleInstanceLock() async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!await _acquireSingleInstanceLock()) return;
+  await TelegramCredentials.initialize();
   await AppSound.load();
   runApp(TimaApp(db: AppDatabase()));
 }
