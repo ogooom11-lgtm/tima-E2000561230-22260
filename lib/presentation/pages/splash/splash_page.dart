@@ -163,7 +163,7 @@ class _SplashPageState extends State<SplashPage>
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'إدارة الصناديق والحوالات',
+                        'The Axis of Financial Control',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.60),
                           fontSize: 13.5,
