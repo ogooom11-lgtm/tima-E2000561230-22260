@@ -480,28 +480,10 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         );
       }
-      final telegramConfigured = await TelegramNotifier.isConfigured();
-      final telegramSent = telegramConfigured && backupFiles.isNotEmpty
-          ? (await Future.wait(
-              backupFiles.map(
-                (file) => TelegramNotifier.sendBackupFile(
-                  file,
-                  caption: 'نسخة احتياطية من رصين المالي — $stamp',
-                ),
-              ),
-            )).every((sent) => sent)
-          : false;
+      if (backupFiles.isEmpty) throw StateError('No local backup files created');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            telegramConfigured
-                ? (telegramSent
-                      ? 'تم حفظ النسخة وإرسالها إلى تيليغرام'
-                      : 'تم حفظ النسخة محلياً، وتعذر إرسالها إلى تيليغرام')
-                : 'تم حفظ النسخة في: $directory — اربط تيليغرام لإرسالها تلقائياً',
-          ),
-        ),
+        SnackBar(content: Text('تم حفظ النسخة محلياً في: $directory')),
       );
     } catch (e) {
       if (!mounted) return;
