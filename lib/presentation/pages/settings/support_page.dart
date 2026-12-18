@@ -1,0 +1,89 @@
+import 'package:flutter/material.dart';
+import '../../../core/storage/app_database.dart';
+import '../../../core/storage/device_settings.dart';
+import '../../../core/storage/support_repository.dart';
+import '../../../core/services/support_telegram_service.dart';
+
+class SupportPage extends StatefulWidget {
+  final AppDatabase db;
+  final User user;
+  const SupportPage({super.key, required this.db, required this.user});
+  @override
+  State<SupportPage> createState() => _SupportPageState();
+}
+
+class _SupportPageState extends State<SupportPage> {
+  late final repo = SupportRepository(widget.db);
+  late Future<List<Map<String, dynamic>>> history = repo.history();
+  final subject = TextEditingController();
+  final details = TextEditingController();
+  String category = 'بلاغ عن خطأ';
+  bool busy = false;
+
+  @override
+  void dispose() {
+    subject.dispose();
+    details.dispose();
+    super.dispose();
+  }
+
+  Future<void> submit() async {
+    if (busy || subject.text.trim().isEmpty || details.text.trim().isEmpty) return;
+    setState(() => busy = true);
+    try {
+      final office = await DeviceSettings.officeName() ?? 'غير محدد';
+      final title = subject.text.trim();
+      final description = details.text.trim();
+      final id = await repo.create(office: office, employee: widget.user.username,
+        category: category, subject: title, description: description);
+      subject.clear();
+      details.clear();
+      final service = SupportTelegramService(
+        token: const String.fromEnvironment('FINAXIS_SUPPORT_BOT_TOKEN'),
+        chatId: const String.fromEnvironment('FINAXIS_SUPPORT_CHAT_ID'),
+      );
+      final messageId = await service.sendText(
+        'FinAxis Support #$id\nالمكتب: $office\nالموظف: ${widget.user.username}\nالنوع: $category\nالعنوان: $title\n$description');
+      await repo.markSent(id, messageId);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إرسال الطلب')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر إكمال الإرسال. تحقق من سجل الطلبات.')));
+    } finally {
+      if (mounted) setState(() { busy = false; history = repo.history(); });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('الدعم والملاحظات')),
+    body: ListView(padding: const EdgeInsets.all(24), children: [
+      Text('FinAxis Support', style: Theme.of(context).textTheme.headlineSmall),
+      const SizedBox(height: 16),
+      DropdownButtonFormField<String>(
+        value: category,
+        items: ['بلاغ عن خطأ', 'اقتراح تطوير', 'طلب مساعدة', 'ملاحظة عامة']
+          .map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+        onChanged: busy ? null : (s) => setState(() => category = s!),
+      ),
+      const SizedBox(height: 12),
+      TextField(controller: subject, enabled: !busy, maxLength: 120, decoration: const InputDecoration(labelText: 'عنوان الطلب')),
+      TextField(controller: details, enabled: !busy, maxLength: 2500, minLines: 4, maxLines: 8, decoration: const InputDecoration(labelText: 'شرح التفاصيل')),
+      const Text('سيتم إرسال اسم المكتب والموظف مع الطلب إلى الدعم الفني.'),
+      const SizedBox(height: 12),
+      FilledButton(onPressed: busy ? null : submit, child: Text(busy ? 'جارٍ الإرسال...' : 'إرسال الطلب')),
+      const Divider(height: 40),
+      Text('سجل الطلبات', style: Theme.of(context).textTheme.titleLarge),
+      FutureBuilder<List<Map<String, dynamic>>>(
+        future: history,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return const Text('تعذر تحميل السجل');
+          if (!snapshot.hasData) return const LinearProgressIndicator();
+          return Column(children: snapshot.data!.map((row) => Card(child: ListTile(
+            title: Text('#${row['id']} — ${row['subject']}'),
+            subtitle: Text('${row['description']}\n${row['sent_at'] == null ? 'لم يرسل' : 'تم الإرسال'}'),
+          ))).toList());
+        },
+      ),
+    ]),
+  );
+}
