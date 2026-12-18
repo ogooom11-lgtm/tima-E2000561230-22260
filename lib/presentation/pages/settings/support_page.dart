@@ -60,9 +60,11 @@ class _SupportPageState extends State<SupportPage> {
         final copy = await file.copy(p.join(dir.path, '${i}_${p.basename(file.path)}'));
         await repo.addAttachment(id, copy.path);
       }
-      subject.clear();
-      details.clear();
-      attachments.clear();
+      if (mounted) {
+        subject.clear();
+        details.clear();
+        attachments.clear();
+      }
       final row = (await repo.history()).firstWhere((r) => r['id'] == id);
       await deliver(row);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إرسال الطلب')));
@@ -76,8 +78,8 @@ class _SupportPageState extends State<SupportPage> {
   Future<void> deliver(Map<String,dynamic> row) async {
     final id = row['id'] as int;
     final service = SupportTelegramService(
-      token: const String.fromEnvironment('FINAXIS_SUPPORT_BOT_TOKEN'),
-      chatId: const String.fromEnvironment('FINAXIS_SUPPORT_CHAT_ID', defaultValue: '8597783492'),
+      token: (Platform.environment['FINAXIS_SUPPORT_BOT_TOKEN'] ?? '').trim(),
+      chatId: (Platform.environment['FINAXIS_SUPPORT_CHAT_ID'] ?? '8597783492').trim(),
     );
     var messageId = row['telegram_message_id'] as int?;
     if (messageId == null) {
@@ -106,8 +108,8 @@ class _SupportPageState extends State<SupportPage> {
 
   Future<void> flushRevisions() async {
     final service = SupportTelegramService(
-      token: const String.fromEnvironment('FINAXIS_SUPPORT_BOT_TOKEN'),
-      chatId: const String.fromEnvironment('FINAXIS_SUPPORT_CHAT_ID', defaultValue: '8597783492'),
+      token: (Platform.environment['FINAXIS_SUPPORT_BOT_TOKEN'] ?? '').trim(),
+      chatId: (Platform.environment['FINAXIS_SUPPORT_CHAT_ID'] ?? '8597783492').trim(),
     );
     for (final row in await repo.pendingRevisions()) {
       await service.sendText('FinAxis Support #${row['request_id']} — تعديل #${row['id']}\nالمكتب: ${row['office']}\nالموظف: ${row['employee']}\n${row['description']}');
