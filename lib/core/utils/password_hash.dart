@@ -46,40 +46,16 @@ class PasswordHash {
   /// (يحتاج المُستدعي إلى ترقيته إلى صيغة مجزّأة).
   static PasswordCheck check(String password, String stored) {
     if (!isHashed(stored)) return const PasswordCheck(false, false);
-    final parts = stored.split('\
-  }
-
-  /// مقارنة بزمن ثابت تحمي من التوقيت الجانبي (ولو بسيطة).
-  static bool _constantTimeEquals(String a, String b) {
-    final ba = utf8.encode(a);
-    final bb = utf8.encode(b);
-    var diff = ba.length ^ bb.length;
-    final n = max(ba.length, bb.length);
-    for (var i = 0; i < n; i++) {
-      diff |= (i < ba.length ? ba[i] : 0) ^ (i < bb.length ? bb[i] : 0);
-    }
-    return diff == 0;
-  }
-}
-
-/// نتيجة التحقق من كلمة المرور.
-class PasswordCheck {
-  /// هل كلمة المرور صحيحة؟
-  final bool ok;
-
-  /// هل كانت مخزّنة كنص صريح (بحاجة إلى ترقية)؟
-  final bool legacy;
-
-  const PasswordCheck(this.ok, this.legacy);
-}
-);
+    final parts = stored.split(String.fromCharCode(36));
     if (parts.length != 3) return const PasswordCheck(false, false);
     try {
       if (base64Url.decode(parts[1]).length != 16 ||
           base64Url.decode(parts[2]).length != 32) {
         return const PasswordCheck(false, false);
       }
-      return PasswordCheck(_constantTimeEquals(hash(password, parts[1]), parts[2]), false);
+      return PasswordCheck(
+        _constantTimeEquals(hash(password, parts[1]), parts[2]), false,
+      );
     } on FormatException {
       return const PasswordCheck(false, false);
     }
