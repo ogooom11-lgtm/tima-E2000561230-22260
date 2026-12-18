@@ -88,7 +88,7 @@ class _TimaAppState extends State<TimaApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'رصين المالي',
+      title: 'FinAxis',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
