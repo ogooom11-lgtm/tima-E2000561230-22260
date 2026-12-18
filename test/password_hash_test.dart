@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/core/utils/password_hash.dart';
+import 'package:raseen_one/core/utils/password_hash.dart';
 
 void main() {
   test('rejects plaintext and legacy hashes', () {
