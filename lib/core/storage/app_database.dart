@@ -72,6 +72,7 @@ class Edits extends Table {
 @DriftDatabase(tables: [Users, Currencies, Transactions, Edits])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
+  AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   static Future<File> databaseFile() async {
     final dir = await getApplicationDocumentsDirectory();
@@ -137,8 +138,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// يتحقق من بيانات الدخول.
   ///
-  /// كلمات المرور مخزّنة مجزّأة بملح (`PasswordHash`)؛ والقديمة منها
-  /// (نص صريح) تُقبل وتُرقّى تلقائياً عند أول دخول ناجح.
+  /// كلمات المرور مخزّنة باستخدام PBKDF2 وملح عشوائي؛ لا يقبل النص الصريح.
   Future<User?> authenticateUser(String username, String password) async {
     final user = await getUserByUsername(username.trim());
     if (user == null) return null;
@@ -233,6 +233,9 @@ LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final file = await AppDatabase.databaseFile();
 
-    return NativeDatabase(file, logStatements: false);
+    return NativeDatabase(file, logStatements: false, setup: (db) {
+      db.execute('PRAGMA foreign_keys = ON');
+      db.execute('PRAGMA busy_timeout = 5000');
+    });
   });
 }
