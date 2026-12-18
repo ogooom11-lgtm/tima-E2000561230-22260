@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'core/services/app_sound.dart';
-import 'core/services/telegram_notifier.dart';
 import 'core/storage/app_database.dart';
 import 'core/storage/device_settings.dart';
 import 'core/theme/app_theme.dart';
@@ -54,8 +53,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!await _acquireSingleInstanceLock()) return;
   await AppSound.load();
-  // دماغ بوت تيليغرام يعمل صامتاً في الخلفية (يرسل رمز الربط تلقائياً).
-  TelegramBotBrain.start();
   runApp(TimaApp(db: AppDatabase()));
 }
 
