@@ -76,11 +76,12 @@ class _SplashPageState extends State<SplashPage>
     }
 
     if (!mounted) return;
-    final rememberedId = await DeviceSettings.rememberedUserId();
+    final session = await DeviceSettings.rememberedSession();
+    final rememberedId = session?['id'];
     if (!mounted) return;
-    if (rememberedId != null) {
+    if (rememberedId is int) {
       final user = await widget.db.getUserById(rememberedId);
-      if (user != null) {
+      if (user != null && session?['credential'] == DeviceSettings.credentialFingerprint(user.password)) {
         final setupDone = await DeviceSettings.isOfficeSetupCompleted();
         if (!mounted) return;
         Navigator.pushReplacementNamed(context,
