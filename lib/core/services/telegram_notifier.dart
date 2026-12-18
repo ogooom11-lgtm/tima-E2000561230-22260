@@ -43,61 +43,6 @@ class TelegramNotifier {
     await sendText('تم إنشاء حساب $officeName');
   }
 
-  /// يرسل ملف النسخة الاحتياطية إلى المحادثة المرتبطة.
-  static Future<bool> sendBackupFile(
-    File file, {
-    required String caption,
-  }) async {
-    HttpClient? client;
-    try {
-      final chatId = await DeviceSettings.telegramChatId();
-      if (chatId == null || !await file.exists()) return false;
-
-      client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
-      final request = await client.postUrl(
-        Uri.https(
-          'api.telegram.org',
-          '/bot${TelegramConfig.botToken}/sendDocument',
-        ),
-      );
-      final boundary = 'tima_${DateTime.now().microsecondsSinceEpoch}';
-      request.headers.contentType = ContentType(
-        'multipart',
-        'form-data',
-        parameters: {'boundary': boundary},
-      );
-
-      void addField(String name, String value) {
-        request.write('--$boundary\r\n');
-        request.write('Content-Disposition: form-data; name="$name"\r\n\r\n');
-        request.write('$value\r\n');
-      }
-
-      addField('chat_id', chatId);
-      addField('caption', caption);
-      final safeName = file.uri.pathSegments.isEmpty
-          ? 'tima_backup.dat'
-          : file.uri.pathSegments.last.replaceAll('"', '');
-      request.write('--$boundary\r\n');
-      request.write(
-        'Content-Disposition: form-data; name="document"; filename="$safeName"\r\n',
-      );
-      request.write('Content-Type: application/octet-stream\r\n\r\n');
-      await request.addStream(file.openRead());
-      request.write('\r\n--$boundary--\r\n');
-
-      final response = await request.close().timeout(
-        const Duration(seconds: 30),
-      );
-      await response.drain<void>();
-      return response.statusCode >= 200 && response.statusCode < 300;
-    } catch (_) {
-      return false;
-    } finally {
-      client?.close(force: true);
-    }
-  }
-
   /// إرسال رسالة لمحادثة محددة — يُستخدم في ربط الحساب وإرسال رمز الربط.
   static Future<bool> _sendTo(String chatId, String text) async {
     HttpClient? client;
