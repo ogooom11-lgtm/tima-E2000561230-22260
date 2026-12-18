@@ -403,7 +403,7 @@ class _BrandPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: 34),
                 const Text(
-                  'إدارة الصناديق\nوالحوالات اليومية',
+                  'The Axis of Financial Control',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 34,
