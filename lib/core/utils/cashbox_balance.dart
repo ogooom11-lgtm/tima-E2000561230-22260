@@ -1,13 +1,27 @@
 import '../storage/app_database.dart';
 import 'currency_denoms.dart';
+import 'fixed_decimal.dart';
+
+// Compatibility boundary: legacy REAL values are quantized to minor units.
+BigInt _minorUnits(double value) {
+  if (!value.isFinite || value.abs() >= 1e15) {
+    throw StateError('Invalid legacy monetary value');
+  }
+  return FixedDecimal.parse(value.toStringAsFixed(2), scale: 2).units;
+}
+double _displayAmount(BigInt units) => double.parse(FixedDecimal(units, 2).toString());
 
 /// ملخص رصيد عملة واحدة في الصندوق.
 class CurrencyCashSummary {
   final Currency currency;
-  double currentTotal = 0;
-  double afterDeliveryTotal = 0;
-  final Map<String, double> byTypeCurrent = {};
-  final Map<String, double> byTypeAfter = {};
+  BigInt _current = BigInt.zero;
+  BigInt _after = BigInt.zero;
+  final Map<String, BigInt> _currentTypes = {};
+  final Map<String, BigInt> _afterTypes = {};
+  double get currentTotal => _displayAmount(_current);
+  double get afterDeliveryTotal => _displayAmount(_after);
+  Map<String, double> get byTypeCurrent => _currentTypes.map((k,v) => MapEntry(k,_displayAmount(v)));
+  Map<String, double> get byTypeAfter => _afterTypes.map((k,v) => MapEntry(k,_displayAmount(v)));
 
   CurrencyCashSummary({required this.currency});
 
@@ -15,7 +29,7 @@ class CurrencyCashSummary {
 
   double pendingDeliveryImpact(int currencyId) {
     // الفرق بين بعد التسليم والحالي = أثر المعلقة على هذه العملة
-    return afterDeliveryTotal - currentTotal;
+    return _displayAmount(_after - _current);
   }
 }
 
@@ -42,12 +56,13 @@ class CashboxBalanceCalculator {
       if (currencyId == null) return;
       final s = summaries[currencyId];
       if (s == null) return;
+      final units = _minorUnits(value);
       if (afterDeliveryMode) {
-        s.afterDeliveryTotal += value;
-        s.byTypeAfter[source] = (s.byTypeAfter[source] ?? 0) + value;
+        s._after += units;
+        s._afterTypes[source] = (s._afterTypes[source] ?? BigInt.zero) + units;
       } else {
-        s.currentTotal += value;
-        s.byTypeCurrent[source] = (s.byTypeCurrent[source] ?? 0) + value;
+        s._current += units;
+        s._currentTypes[source] = (s._currentTypes[source] ?? BigInt.zero) + units;
       }
     }
 
