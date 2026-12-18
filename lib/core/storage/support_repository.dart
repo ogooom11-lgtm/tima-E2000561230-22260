@@ -1,0 +1,69 @@
+import 'package:drift/drift.dart';
+import 'app_database.dart';
+
+class SupportRepository {
+  final AppDatabase db;
+  SupportRepository(this.db);
+
+  Future<void> initialize() async {
+    await db.customStatement('''
+      CREATE TABLE IF NOT EXISTS support_requests (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        office TEXT NOT NULL,
+        employee TEXT NOT NULL,
+        category TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        description TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        sent_at INTEGER,
+        telegram_message_id INTEGER
+      )
+    ''');
+    await db.customStatement('''
+      CREATE TABLE IF NOT EXISTS support_revisions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        request_id INTEGER NOT NULL REFERENCES support_requests(id),
+        description TEXT NOT NULL,
+        edited_at INTEGER NOT NULL
+      )
+    ''');
+  }
+
+  Future<int> create({required String office, required String employee,
+      required String category, required String subject, required String description}) async {
+    await initialize();
+    return db.customInsert(
+      'INSERT INTO support_requests (office,employee,category,subject,description,created_at) VALUES (?,?,?,?,?,?)',
+      variables: [Variable(office), Variable(employee), Variable(category), Variable(subject),
+        Variable(description), Variable(DateTime.now().toUtc().millisecondsSinceEpoch)],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> history() async {
+    await initialize();
+    final rows = await db.customSelect('SELECT * FROM support_requests ORDER BY id DESC').get();
+    return rows.map((row) => row.data).toList();
+  }
+
+  Future<void> markSent(int id, int messageId) async {
+    await db.customStatement(
+      'UPDATE support_requests SET sent_at=?, telegram_message_id=? WHERE id=? AND sent_at IS NULL',
+      [DateTime.now().toUtc().millisecondsSinceEpoch, messageId, id],
+    );
+  }
+
+  Future<void> revise(int id, String description) async {
+    await db.transaction(() async {
+      final row = await db.customSelect('SELECT sent_at, description FROM support_requests WHERE id=?',
+        variables: [Variable(id)]).getSingle();
+      final sent = row.data['sent_at'] as int?;
+      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+      if (sent == null || now < sent || now - sent >= const Duration(hours: 2).inMilliseconds) {
+        throw StateError('انتهت مهلة تعديل الطلب أو لم يتم إرساله');
+      }
+      await db.customStatement('INSERT INTO support_revisions (request_id,description,edited_at) VALUES (?,?,?)',
+        [id, row.data['description'], now]);
+      await db.customStatement('UPDATE support_requests SET description=? WHERE id=?', [description, id]);
+    });
+  }
+}
