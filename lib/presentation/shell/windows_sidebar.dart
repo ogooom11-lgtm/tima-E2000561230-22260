@@ -123,6 +123,12 @@ const List<ShellNavGroup> kShellNavGroups = [
         selectedIcon: Icons.chat_rounded,
       ),
       ShellDestination(
+        route: '/support',
+        label: 'الدعم والملاحظات',
+        icon: Icons.support_agent,
+        selectedIcon: Icons.support_agent,
+      ),
+      ShellDestination(
         route: '/settings',
         label: 'الإعدادات',
         icon: Icons.settings_outlined,
@@ -148,6 +154,7 @@ const Map<String, String> kShellTitles = {
   '/reconciliation': 'مطابقة الصندوق',
   '/office_setup': 'إعداد المكتب',
   '/settings': 'الإعدادات',
+  '/support': 'الدعم والملاحظات',
 };
 
 /// الشريط الجانبي لسطح مكتب ويندوز — قابل للطي، مع مجموعات
