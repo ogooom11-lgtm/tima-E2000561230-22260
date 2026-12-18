@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'telegram_credentials.dart';
 
 /// Runtime Telegram configuration. Never commit bot credentials.
 class TelegramConfig {
@@ -14,5 +14,5 @@ class TelegramConfig {
   static const String linkCodeMessage =
       'رمز الربط الخاص بك هو: {chatId}';
 
-  static String get botToken => (Platform.environment['FINAXIS_TELEGRAM_BOT_TOKEN'] ?? '').trim();
+  static String get botToken => TelegramCredentials.notificationToken;
 }
