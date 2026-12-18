@@ -1,4 +1,6 @@
-# FinAxis — Tima One
+# FinAxis
+
+**FINANCE AXIS — The Axis of Financial Control**
 
 نظام مالي مكتبي (Windows) مبني بـ Flutter لإدارة أعمال مكاتب الصرافة والحوالات:
 التسليم والاستلام، الحوالات المرسلة، الصرف والتسوية، متابعة الصندوق بالفئات،
