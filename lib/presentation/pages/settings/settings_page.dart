@@ -519,6 +519,8 @@ class _SettingsPageState extends State<SettingsPage> {
     if (!mounted) return;
 
     var busy = false;
+    TelegramBotBrain.start();
+    try {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -665,7 +667,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ),
     );
-    codeController.dispose();
+    } finally {
+      TelegramBotBrain.stop();
+      codeController.dispose();
+    }
     if (!mounted) return;
     _refreshData();
   }
