@@ -1431,6 +1431,10 @@ class _DashboardPageState extends State<DashboardPage>
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           
+                          if (!_searchActive) ...[
+                            _FinAxisDashboardHero(employee: user.username, today: todayCount, pending: pendingDelivery),
+                            const SizedBox(height: 18),
+                          ],
                           // ---- البحث الشامل ----
                           _SearchPanel(
                             controller: _searchCtrl,
@@ -2163,6 +2167,47 @@ class _LowBalancesCard extends StatelessWidget {
             }),
         ],
       ),
+    );
+  }
+}
+
+/// Branded overview, independent of transaction calculations.
+class _FinAxisDashboardHero extends StatelessWidget {
+  final String employee;
+  final int today;
+  final int pending;
+  const _FinAxisDashboardHero({required this.employee, required this.today, required this.pending});
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFF0B1B2D), Color(0xFF173652)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFD4AF58).withValues(alpha: .45)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('FinAxis  /  FINANCE AXIS', style: TextStyle(color: Color(0xFFD4AF58), fontSize: 12, letterSpacing: 1.4, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            const Text('مركز التحكم المالي', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text('مرحباً، $employee', style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 15)),
+            Text('${now.year}/${now.month}/${now.day}', style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12)),
+          ])),
+          const Icon(Icons.account_balance_wallet_outlined, size: 48, color: Color(0xFFD4AF58)),
+        ]),
+        const SizedBox(height: 20),
+        const Divider(color: Color(0xFF40536A)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 24, runSpacing: 12, children: [
+          Text('حركات اليوم: $today', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+          Text('بانتظار التسليم: $pending', style: const TextStyle(color: Color(0xFFF5DF9A), fontWeight: FontWeight.w600)),
+          TextButton(onPressed: () => TimaNav.open(context, '/records'), child: const Text('سجل الحركات', style: TextStyle(color: Color(0xFFF5DF9A)))),
+        ]),
+      ]),
     );
   }
 }
