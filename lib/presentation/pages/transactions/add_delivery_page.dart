@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/printing/delivery_receipt.dart';
 import '../../../core/services/app_sound.dart';
 import '../../../core/storage/app_database.dart';
+import '../../../core/utils/fixed_decimal.dart';
 import '../../../core/utils/clipboard_text.dart';
 import '../../../core/utils/currency_denoms.dart';
 import '../../../core/theme/app_colors.dart';
@@ -911,7 +912,7 @@ class _AddDeliveryPageState extends State<AddDeliveryPage> {
                           validator: (value) =>
                               value == null ||
                                   value.trim().isEmpty ||
-                                  double.tryParse(value) == null
+                                  !_validMoney(value)
                               ? "رقم صالح مطلوب"
                               : null,
                         ),
@@ -1025,7 +1026,7 @@ class _AddDeliveryPageState extends State<AddDeliveryPage> {
                                 if (value == null || value.trim().isEmpty) {
                                   return "مطلوب عند تفعيل المبلغ الثاني";
                                 }
-                                if (double.tryParse(value) == null) {
+                                if (!_validMoney(value)) {
                                   return "أدخل رقماً صالحاً";
                                 }
                               }
@@ -1209,5 +1210,15 @@ class _AddDeliveryPageState extends State<AddDeliveryPage> {
           ),
       ],
     );
+  }
+}
+
+// Validate the original decimal text before converting to the legacy storage type.
+bool _validMoney(String value) {
+  try {
+    final amount = FixedDecimal.parse(value, scale: 2);
+    return amount.units > BigInt.zero && amount.units <= BigInt.from(9007199254740991);
+  } on FormatException {
+    return false;
   }
 }
