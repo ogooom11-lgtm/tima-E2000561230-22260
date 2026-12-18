@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/core/utils/fixed_decimal.dart';
+import 'package:raseen_one/core/utils/fixed_decimal.dart';
 
 void main() {
   FixedDecimal d(String value, [int scale = 2]) => FixedDecimal.parse(value, scale: scale);
