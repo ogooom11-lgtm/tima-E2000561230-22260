@@ -121,6 +121,16 @@ class _AddSentPageState extends State<AddSentPage> {
       return;
     }
 
+    if (!_validSentDecimal(_receivedAmountController.text) ||
+        !_validSentDecimal(_sentAmountController.text) ||
+        !_validSentDecimal(_feesController.text, allowZero: true) ||
+        (_needsExchange && !_validSentDecimal(_exchangeRateController.text, scale: 8))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تحقق من المبالغ والعمولة وسعر الصرف: المبالغ بمنزلتين عشريتين والسعر بثمانٍ كحد أقصى')),
+      );
+      return;
+    }
+
     final beneficiaryText = _beneficiaryController.text.trim();
     final receivedVal = double.parse(_receivedAmountController.text.trim());
     final sentVal = double.parse(_sentAmountController.text.trim());
@@ -623,5 +633,16 @@ class _AddSentPageState extends State<AddSentPage> {
         ),
       ],
     );
+  }
+}
+
+/// Validate the decimal text before converting to the existing database type.
+bool _validSentDecimal(String value, {int scale = 2, bool allowZero = false}) {
+  try {
+    final amount = FixedDecimal.parse(value.trim(), scale: scale);
+    return (allowZero ? amount.units >= BigInt.zero : amount.units > BigInt.zero) &&
+        amount.units <= BigInt.from(9007199254740991);
+  } on FormatException {
+    return false;
   }
 }
