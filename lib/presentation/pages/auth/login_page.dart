@@ -74,7 +74,7 @@ class _LoginPageState extends State<LoginPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('نسيت كلمة المرور؟'),
-        content: const Text('يرجى طلب المساعدة من خدمة عملاء تطبيق رصين المالي. لا يمكن استرجاع كلمة المرور الأصلية.'),
+        content: const Text('يرجى طلب المساعدة من خدمة عملاء تطبيق FinAxis. لا يمكن استرجاع كلمة المرور الأصلية.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إغلاق')),
           TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف جميع البيانات', style: TextStyle(color: AppColors.error))),
@@ -224,7 +224,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
           const SizedBox(height: 5),
           Text(
-            'أدخل بيانات حسابك للمتابعة إلى نظام رصين المالي.',
+            'أدخل بيانات حسابك للمتابعة إلى نظام FinAxis.',
             textAlign: compact ? TextAlign.center : TextAlign.start,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
@@ -392,7 +392,7 @@ class _BrandPanel extends StatelessWidget {
                     ),
                     const SizedBox(width: 14),
                     const Text(
-                      'رصين المالي',
+                      'FinAxis',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 24,
