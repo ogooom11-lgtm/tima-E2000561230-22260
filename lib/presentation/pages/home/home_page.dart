@@ -1409,7 +1409,7 @@ class _DashboardPageState extends State<DashboardPage>
               final width = constraints.maxWidth - _kRailGutter;
               final splitLayout = width >= 1050;
 
-              final activitySection = _RecentActivityCard(latest: latest);
+              final activitySection = _RecentActivityCard(latest: latest, currencies: currencyCodes);
               final currencySection = _LowBalancesCard(
                 summaries: cash.values.toList(),
                 minBals: minBals,
@@ -1493,7 +1493,7 @@ class _DashboardPageState extends State<DashboardPage>
                                   mainAxisExtent: 112,
                                 ),
                             children: [
-                              TimaMetricCard(
+                              _FinAxisMetricCard(
                                 label: 'حركات اليوم',
                                 value: '$todayCount',
                                 icon: Icons.today_rounded,
@@ -1501,7 +1501,7 @@ class _DashboardPageState extends State<DashboardPage>
                                 caption: 'منذ منتصف الليل',
                                 onTap: () => TimaNav.open(context, '/records'),
                               ),
-                              TimaMetricCard(
+                              _FinAxisMetricCard(
                                 label: 'تسليم معلّق',
                                 value: '$pendingDelivery',
                                 icon: Icons.pending_actions_rounded,
@@ -1509,7 +1509,7 @@ class _DashboardPageState extends State<DashboardPage>
                                 caption: 'بانتظار التنفيذ',
                                 onTap: () => TimaNav.open(context, '/pending'),
                               ),
-                              TimaMetricCard(
+                              _FinAxisMetricCard(
                                 label: 'إجمالي الحركات',
                                 value: '${transactions.length}',
                                 icon: Icons.receipt_long_rounded,
@@ -1878,7 +1878,8 @@ class _WarningTile extends StatelessWidget {
 class _RecentActivityCard extends StatelessWidget {
   final List<Transaction> latest;
 
-  const _RecentActivityCard({required this.latest});
+  final Map<int, String> currencies;
+  const _RecentActivityCard({required this.latest, required this.currencies});
 
   IconData _iconFor(String type) {
     if (type.contains('تسليم')) return Icons.outbox_rounded;
@@ -1952,13 +1953,15 @@ class _RecentActivityCard extends StatelessWidget {
               final cancelled =
                   t.movementState == 'ملغية' || t.status == 'الغاء';
 
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
+              return Container(
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: AppUi.sunken(context), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppUi.border(context))),
                 child: Row(
                   children: [
                     Container(
-                      width: 32,
-                      height: 32,
+                      width: 40,
+                      height: 40,
                       decoration: BoxDecoration(
                         color: color.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(AppDims.radiusSm),
@@ -1985,7 +1988,7 @@ class _RecentActivityCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '${t.type} • ${_time(t.createdAt)}',
+                            '${t.type} • ${_time(t.createdAt)} • ${cancelled ? "ملغية" : t.status}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -1998,7 +2001,7 @@ class _RecentActivityCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      t.amount.toStringAsFixed(2),
+                      '${t.amount.toStringAsFixed(2)} ${currencies[t.currencyId] ?? ""}',
                       style: TextStyle(
                         color: cancelled
                             ? AppUi.textSecondary(context)
@@ -2281,6 +2284,35 @@ class _FinAxisCurrencyOverview extends StatelessWidget {
           },
         ),
       ]),
+    );
+  }
+}
+
+class _FinAxisMetricCard extends StatelessWidget {
+  final String label, value, caption;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+  const _FinAxisMetricCard({required this.label, required this.value, required this.caption, required this.icon, required this.color, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final tone = AppUi.tone(context, color);
+    return Material(
+      color: AppUi.surface(context),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: AppUi.border(context))),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(onTap: onTap, child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(children: [
+          Container(width: 40, height: 40, decoration: BoxDecoration(color: tone.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: tone)),
+          const SizedBox(width: 10),
+          Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppUi.textSecondary(context), fontSize: 12)),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppUi.textPrimary(context)))),
+            Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppUi.textSecondary(context), fontSize: 11)),
+          ])),
+        ]),
+      )),
     );
   }
 }
