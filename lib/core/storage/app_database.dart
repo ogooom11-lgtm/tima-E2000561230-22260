@@ -79,12 +79,13 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+      await _installFinancialGuards();
     },
     onUpgrade: (m, from, to) async {
       if (from < 3) {
@@ -105,8 +106,25 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(transactions, transactions.targetAmount);
         await m.addColumn(transactions, transactions.movementState);
       }
+      if (from < 6) await _installFinancialGuards();
     },
   );
+
+  Future<void> _installFinancialGuards() async {
+    for (final event in ['INSERT', 'UPDATE']) {
+      await customStatement('''
+        CREATE TRIGGER IF NOT EXISTS financial_guard_$event
+        BEFORE $event ON transactions
+        WHEN NEW.amount IS NULL OR NEW.amount <= 0 OR NEW.amount >= 1e15
+          OR (NEW.target_amount IS NOT NULL AND (NEW.target_amount <= 0 OR NEW.target_amount >= 1e15))
+          OR (NEW.exchange_rate IS NOT NULL AND (NEW.exchange_rate <= 0 OR NEW.exchange_rate >= 1e15))
+          OR (NEW.fees IS NOT NULL AND (NEW.fees < 0 OR NEW.fees >= 1e15))
+        BEGIN
+          SELECT RAISE(ABORT, 'Invalid financial value');
+        END
+      ''');
+    }
+  }
 
   // ---------- Users ----------
   Future<int> insertUser(UsersCompanion entry) => into(users).insert(entry);
