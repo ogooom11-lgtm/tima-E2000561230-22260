@@ -281,11 +281,7 @@ class _SidebarBrand extends StatelessWidget {
           ),
         ],
       ),
-      child: const Icon(
-        Icons.account_balance_rounded,
-        color: Colors.white,
-        size: 19,
-      ),
+      child: Image.asset('assets/images/app_icon.png', fit: BoxFit.contain),
     );
 
     return Container(
