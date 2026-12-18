@@ -72,7 +72,10 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/tima_logo.png
+    - assets/images/finaxis_logo_gold.png
+    - assets/images/finaxis_logo_outline.png
+    - assets/images/finaxis_logo_flat.png
+    - assets/images/finaxis_logo_framed.png
     - assets/images/app_icon.png
     - assets/qrt.png
     - assets/fonts/NotoNaskhArabic-Regular.ttf
