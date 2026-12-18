@@ -145,11 +145,7 @@ class _SplashPageState extends State<SplashPage>
                             ),
                           ],
                         ),
-                        child: const Icon(
-                          Icons.account_balance_rounded,
-                          color: Colors.white,
-                          size: 44,
-                        ),
+                        child: Image.asset('assets/images/app_icon.png', fit: BoxFit.contain),
                       ),
                       const SizedBox(height: 26),
                       const Text(
