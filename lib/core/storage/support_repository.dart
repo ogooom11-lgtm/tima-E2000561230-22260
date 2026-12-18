@@ -76,7 +76,23 @@ class SupportRepository {
     );
   }
 
+  Future<void> initializeRevisionQueue() async {
+    await initialize();
+    await db.customStatement('CREATE TABLE IF NOT EXISTS support_revision_queue (id INTEGER PRIMARY KEY AUTOINCREMENT, request_id INTEGER NOT NULL, description TEXT NOT NULL, edited_at INTEGER NOT NULL, sent INTEGER NOT NULL DEFAULT 0)');
+  }
+
+  Future<List<Map<String,dynamic>>> pendingRevisions() async {
+    await initializeRevisionQueue();
+    final rows = await db.customSelect('SELECT q.*, r.office, r.employee FROM support_revision_queue q JOIN support_requests r ON r.id=q.request_id WHERE q.sent=0 ORDER BY q.id').get();
+    return rows.map((r) => r.data).toList();
+  }
+
+  Future<void> markRevisionSent(int id) async {
+    await db.customStatement('UPDATE support_revision_queue SET sent=1 WHERE id=?', [id]);
+  }
+
   Future<void> revise(int id, String description) async {
+    await initializeRevisionQueue();
     await db.transaction(() async {
       final row = await db.customSelect('SELECT sent_at, description FROM support_requests WHERE id=?',
         variables: [Variable(id)]).getSingle();
@@ -88,6 +104,7 @@ class SupportRepository {
       await db.customStatement('INSERT INTO support_revisions (request_id,description,edited_at) VALUES (?,?,?)',
         [id, row.data['description'], now]);
       await db.customStatement('UPDATE support_requests SET description=? WHERE id=?', [description, id]);
+      await db.customStatement('INSERT INTO support_revision_queue (request_id,description,edited_at) VALUES (?,?,?)', [id,description,now]);
     });
   }
 }
