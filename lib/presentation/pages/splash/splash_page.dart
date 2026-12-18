@@ -145,7 +145,7 @@ class _SplashPageState extends State<SplashPage>
                             ),
                           ],
                         ),
-                        child: Image.asset('assets/images/app_icon.png', fit: BoxFit.contain),
+                        child: Image.asset('assets/images/finaxis_logo_gold.png', fit: BoxFit.contain),
                       ),
                       const SizedBox(height: 26),
                       const Text(
