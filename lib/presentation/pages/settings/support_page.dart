@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as p;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../core/storage/app_database.dart';
@@ -51,22 +53,52 @@ class _SupportPageState extends State<SupportPage> {
       final description = details.text.trim();
       final id = await repo.create(office: office, employee: widget.user.username,
         category: category, subject: title, description: description);
+      final root = await getApplicationSupportDirectory();
+      final dir = await Directory(p.join(root.path, 'support', '$id')).create(recursive: true);
+      for (var i = 0; i < attachments.length; i++) {
+        final file = attachments[i];
+        final copy = await file.copy(p.join(dir.path, '${i}_${p.basename(file.path)}'));
+        await repo.addAttachment(id, copy.path);
+      }
       subject.clear();
       details.clear();
-      final service = SupportTelegramService(
-        token: const String.fromEnvironment('FINAXIS_SUPPORT_BOT_TOKEN'),
-        chatId: const String.fromEnvironment('FINAXIS_SUPPORT_CHAT_ID', defaultValue: '8597783492'),
-      );
-      final messageId = await service.sendText(
-        'FinAxis Support #$id\nالمكتب: $office\nالموظف: ${widget.user.username}\nالنوع: $category\nالعنوان: $title\n$description');
-      await repo.markSent(id, messageId);
-      for (final file in attachments) {
-        await service.sendAttachment(file, replyTo: messageId);
-      }
       attachments.clear();
+      final row = (await repo.history()).firstWhere((r) => r['id'] == id);
+      await deliver(row);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إرسال الطلب')));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر إكمال الإرسال. تحقق من سجل الطلبات.')));
+    } finally {
+      if (mounted) setState(() { busy = false; history = repo.history(); });
+    }
+  }
+
+  Future<void> deliver(Map<String,dynamic> row) async {
+    final id = row['id'] as int;
+    final service = SupportTelegramService(
+      token: const String.fromEnvironment('FINAXIS_SUPPORT_BOT_TOKEN'),
+      chatId: const String.fromEnvironment('FINAXIS_SUPPORT_CHAT_ID', defaultValue: '8597783492'),
+    );
+    var messageId = row['telegram_message_id'] as int?;
+    if (messageId == null) {
+      messageId = await service.sendText('FinAxis Support #$id\nالإصدار: 1.0.0\nالمكتب: ${row['office']}\nالموظف: ${row['employee']}\nالنوع: ${row['category']}\nالعنوان: ${row['subject']}\n${row['description']}');
+      await repo.recordMessage(id, messageId);
+    }
+    for (final item in await repo.pendingAttachments(id)) {
+      await service.sendAttachment(File(item['path'] as String), replyTo: messageId);
+      await repo.markAttachmentSent(item['id'] as int);
+    }
+    await repo.markSent(id, messageId);
+  }
+
+  Future<void> retry(Map<String,dynamic> row) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await deliver(row);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إرسال الطلب')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا يزال الطلب بانتظار الإرسال')));
     } finally {
       if (mounted) setState(() { busy = false; history = repo.history(); });
     }
@@ -145,7 +177,7 @@ class _SupportPageState extends State<SupportPage> {
           if (snapshot.hasError) return const Text('تعذر تحميل السجل');
           if (!snapshot.hasData) return const LinearProgressIndicator();
           return Column(children: snapshot.data!.map((row) => Card(child: ListTile(
-            trailing: canEdit(row) ? IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل الطلب', onPressed: busy ? null : () => editRequest(row)) : null,
+            trailing: row['sent_at'] == null ? IconButton(icon: const Icon(Icons.refresh), tooltip: 'إعادة الإرسال', onPressed: busy ? null : () => retry(row)) : canEdit(row) ? IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل الطلب', onPressed: busy ? null : () => editRequest(row)) : null,
             title: Text('#${row['id']} — ${row['subject']}'),
             subtitle: Text('${row['description']}\n${row['sent_at'] == null ? 'لم يرسل' : 'تم الإرسال'}'),
           ))).toList());
