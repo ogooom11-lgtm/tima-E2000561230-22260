@@ -1521,6 +1521,10 @@ class _DashboardPageState extends State<DashboardPage>
                           ),
 
 
+                          const SizedBox(height: 18),
+                          const _FinAxisQuickActions(),
+                          const SizedBox(height: 18),
+                          _FinAxisCurrencyOverview(summaries: cash.values.toList()),
                           // ---- النشاط والأرصدة ----
                           const SizedBox(height: AppDims.sectionGap),
                           if (splitLayout)
@@ -2207,6 +2211,75 @@ class _FinAxisDashboardHero extends StatelessWidget {
           Text('بانتظار التسليم: $pending', style: const TextStyle(color: Color(0xFFF5DF9A), fontWeight: FontWeight.w600)),
           TextButton(onPressed: () => TimaNav.open(context, '/records'), child: const Text('سجل الحركات', style: TextStyle(color: Color(0xFFF5DF9A)))),
         ]),
+      ]),
+    );
+  }
+}
+
+class _FinAxisQuickActions extends StatelessWidget {
+  const _FinAxisQuickActions();
+  @override
+  Widget build(BuildContext context) {
+    final actions = <(String, IconData, String)>[
+      ('تسليم', Icons.outbox_rounded, '/add_delivery'),
+      ('استلام', Icons.move_to_inbox_rounded, '/add_receive'),
+      ('حوالة مرسلة', Icons.send_rounded, '/add_sent'),
+      ('صرف العملات', Icons.currency_exchange_rounded, '/add_exchange'),
+    ];
+    return TimaPanel(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const TimaSectionTitle(icon: Icons.bolt_rounded, title: 'العمليات السريعة', subtitle: 'ابدأ حركة مالية جديدة'),
+        const SizedBox(height: 12),
+        GridView.builder(
+          shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 230, mainAxisExtent: 80, crossAxisSpacing: 10, mainAxisSpacing: 10),
+          itemCount: actions.length,
+          itemBuilder: (context, i) {
+            final action = actions[i];
+            return OutlinedButton(
+              onPressed: () => TimaNav.open(context, action.$3),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(action.$2, color: AppUi.tone(context, AppColors.brandGold)),
+                const SizedBox(height: 6),
+                Text(action.$1, textAlign: TextAlign.center),
+              ]),
+            );
+          },
+        ),
+      ]),
+    );
+  }
+}
+
+class _FinAxisCurrencyOverview extends StatelessWidget {
+  final List<CurrencyCashSummary> summaries;
+  const _FinAxisCurrencyOverview({required this.summaries});
+  @override
+  Widget build(BuildContext context) {
+    return TimaPanel(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        TimaSectionTitle(icon: Icons.account_balance_wallet_outlined, title: 'أرصدة العملات', subtitle: 'الرصيد الحالي والمتوقع بعد التسليم', trailing: TextButton(onPressed: () => TimaNav.open(context, '/cashbox'), child: const Text('الصندوق'))),
+        const SizedBox(height: 12),
+        if (summaries.isEmpty) const Text('لم تتم إضافة عملات بعد'),
+        GridView.builder(
+          shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 280, mainAxisExtent: 145, crossAxisSpacing: 12, mainAxisSpacing: 12),
+          itemCount: summaries.length,
+          itemBuilder: (context, i) {
+            final s = summaries[i];
+            return Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppUi.surface(context), borderRadius: BorderRadius.circular(14), border: Border.all(color: AppUi.border(context))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.currency.code, style: TextStyle(color: AppUi.tone(context, AppColors.brandGold), fontWeight: FontWeight.w800)),
+                Text(s.displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
+                const Spacer(),
+                FittedBox(fit: BoxFit.scaleDown, child: Text(s.currentTotal.toStringAsFixed(2), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: s.currentTotal < 0 ? AppColors.error : AppUi.textPrimary(context)))),
+                Text('بعد التسليم: ${s.afterDeliveryTotal.toStringAsFixed(2)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppUi.textSecondary(context), fontSize: 12)),
+              ]),
+            );
+          },
+        ),
       ]),
     );
   }
