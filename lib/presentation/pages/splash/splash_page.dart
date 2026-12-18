@@ -76,6 +76,20 @@ class _SplashPageState extends State<SplashPage>
     }
 
     if (!mounted) return;
+    final rememberedId = await DeviceSettings.rememberedUserId();
+    if (!mounted) return;
+    if (rememberedId != null) {
+      final user = await widget.db.getUserById(rememberedId);
+      if (user != null) {
+        final setupDone = await DeviceSettings.isOfficeSetupCompleted();
+        if (!mounted) return;
+        Navigator.pushReplacementNamed(context,
+          setupDone ? '/home' : '/office_setup', arguments: user);
+        return;
+      }
+      await DeviceSettings.clearRememberedUser();
+    }
+    if (!mounted) return;
     Navigator.pushReplacementNamed(context, '/login');
   }
 
@@ -94,9 +108,9 @@ class _SplashPageState extends State<SplashPage>
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
             colors: [
-              Color(0xFF0B5A4A),
-              Color(0xFF07443A),
-              Color(0xFF052C26),
+              Color(0xFF173652),
+              Color(0xFF10263D),
+              Color(0xFF0B1B2D),
             ],
           ),
         ),
