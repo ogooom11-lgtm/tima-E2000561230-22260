@@ -74,7 +74,9 @@ class _AddExchangePageState extends State<AddExchangePage> {
 
   FixedDecimal _positiveDecimal(String text, int scale) {
     final value = FixedDecimal.parse(text, scale: scale);
-    if (value.units <= BigInt.zero) throw const FormatException('Positive value required');
+    if (value.units <= BigInt.zero || value.units > BigInt.from(9007199254740991)) {
+      throw const FormatException('Positive value within supported range required');
+    }
     return value;
   }
 
@@ -134,6 +136,15 @@ class _AddExchangePageState extends State<AddExchangePage> {
         _currencyToId == null ||
         _currencyFromId == _currencyToId) {
       _formKey.currentState?.validate();
+      return;
+    }
+
+    if (_validatePositive(_amountFromController.text, 2) != null ||
+        _validatePositive(_amountToController.text, 2) != null ||
+        _validatePositive(_exchangeRateController.text, 8) != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('مبلغ الصرف أو الناتج خارج النطاق المالي المسموح')),
+      );
       return;
     }
 
