@@ -1648,7 +1648,7 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Column(
             children: [
               Text(
-                "تطبيق رصين المالي v1.0.0",
+                "تطبيق FinAxis v1.0.0",
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 4),
