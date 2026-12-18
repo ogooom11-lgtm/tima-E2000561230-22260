@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/storage/app_database.dart';
+import '../../../core/utils/fixed_decimal.dart';
 import '../../../core/utils/currency_denoms.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -104,14 +105,24 @@ class _AddSentPageState extends State<AddSentPage> {
   /// ضرب = المستلم × السعر، قص = المستلم ÷ السعر.
   void _recalcSent() {
     if (!_needsExchange) return;
-    final received = double.tryParse(_receivedAmountController.text.trim());
-    final rate = double.tryParse(_exchangeRateController.text.trim());
-    if (received == null || rate == null || rate == 0) return;
-    final result = _operation == "ضرب" ? received * rate : received / rate;
-    _sentAmountController.text = _trimNum(result);
+    try {
+      final received = FixedDecimal.parse(_receivedAmountController.text, scale: 2);
+      final rate = FixedDecimal.parse(_exchangeRateController.text, scale: 8);
+      if (received.units <= BigInt.zero || rate.units <= BigInt.zero) {
+        _sentAmountController.clear();
+        return;
+      }
+      final result = _operation == "ضرب"
+          ? received.multiply(rate, resultScale: 2)
+          : received.divide(rate, resultScale: 2);
+      _sentAmountController.text = result.units > BigInt.zero ? result.toString() : '';
+    } on FormatException {
+      _sentAmountController.clear();
+    }
   }
 
   Future<void> _save() async {
+    _recalcSent();
     if (!_formKey.currentState!.validate() ||
         _receivedCurrencyId == null ||
         _sentCurrencyId == null ||
