@@ -40,7 +40,7 @@ class _SupportPageState extends State<SupportPage> {
       details.clear();
       final service = SupportTelegramService(
         token: const String.fromEnvironment('FINAXIS_SUPPORT_BOT_TOKEN'),
-        chatId: const String.fromEnvironment('FINAXIS_SUPPORT_CHAT_ID'),
+        chatId: const String.fromEnvironment('FINAXIS_SUPPORT_CHAT_ID', defaultValue: '8597783492'),
       );
       final messageId = await service.sendText(
         'FinAxis Support #$id\nالمكتب: $office\nالموظف: ${widget.user.username}\nالنوع: $category\nالعنوان: $title\n$description');
