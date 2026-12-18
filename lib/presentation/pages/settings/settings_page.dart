@@ -460,28 +460,15 @@ class _SettingsPageState extends State<SettingsPage> {
     if (directory == null || !mounted) return;
 
     try {
-      final now = DateTime.now();
-      final stamp =
-          '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}';
-      final database = await AppDatabase.databaseFile();
-      final settings = await DeviceSettings.settingsFileForBackup();
+      final stamp = DateTime.now().toUtc().microsecondsSinceEpoch;
       final separator = Platform.pathSeparator;
-      final backupFiles = <File>[];
-      if (await database.exists()) {
-        backupFiles.add(
-          await database.copy(
-            '$directory${separator}tima_backup_$stamp.sqlite',
-          ),
-        );
+      final destination = '$directory${separator}finaxis_backup_$stamp.sqlite';
+      // VACUUM INTO creates a consistent SQLite snapshot, including committed WAL data.
+      await widget.db.customStatement('VACUUM INTO ?', [destination]);
+      if (!await File(destination).exists()) {
+        throw StateError('تعذر إنشاء لقطة قاعدة البيانات');
       }
-      if (await settings.exists()) {
-        backupFiles.add(
-          await settings.copy(
-            '$directory${separator}tima_settings_$stamp.json',
-          ),
-        );
-      }
-      if (backupFiles.isEmpty) throw StateError('No local backup files created');
+      // Device settings are intentionally excluded: they may contain credentials.
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تم حفظ النسخة محلياً في: $directory')),
