@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart' as drift;
+import 'package:drift/native.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -431,6 +432,7 @@ class _SettingsPageState extends State<SettingsPage> {
       data.remove('defaultPrinterName');
       data.remove('receiptSettings');
       data.remove('rememberedUserId');
+      data.remove('protectedSession');
       data.remove('officeName');
       data.remove('officeSetupCompleted');
       data.remove('officeSetupCompletedAt');
@@ -468,10 +470,19 @@ class _SettingsPageState extends State<SettingsPage> {
       if (!await File(destination).exists()) {
         throw StateError('تعذر إنشاء لقطة قاعدة البيانات');
       }
+      final snapshot = AppDatabase.forTesting(NativeDatabase(File(destination)));
+      try {
+        final rows = await snapshot.customSelect('PRAGMA integrity_check').get();
+        if (rows.length != 1 || rows.single.data.values.single != 'ok') {
+          throw StateError('فشل فحص سلامة النسخة الاحتياطية');
+        }
+      } finally {
+        await snapshot.close();
+      }
       // Device settings are intentionally excluded: they may contain credentials.
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تم حفظ النسخة محلياً في: $directory')),
+        SnackBar(content: Text('تم حفظ النسخة محلياً والتحقق من سلامتها في: $directory')),
       );
     } catch (e) {
       if (!mounted) return;
@@ -481,7 +492,7 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  /// ربط بوت تيليغرام برمز التحقق فقط — رمز البوت مدمج مشفَّراً في الكود،
+  /// ربط بوت تيليغرام برمز التحقق فقط — رمز البوت محفوظ محلياً عبر DPAPI،
   /// ورقم المحادثة لا يُطلب أبداً: يرسله البوت تلقائياً عند كتابة /start.
   Future<void> _configureTelegram() async {
     final codeController = TextEditingController();
