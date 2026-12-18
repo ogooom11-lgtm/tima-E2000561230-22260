@@ -203,7 +203,7 @@ class DeliveryReceiptService {
     }
 
     try {
-      final data = await rootBundle.load('assets/images/app_icon.png');
+      final data = await rootBundle.load('assets/images/finaxis_logo_flat.png');
       return data.buffer.asUint8List();
     } catch (_) {
       return null;
@@ -231,7 +231,7 @@ class DeliveryReceiptService {
     final logoImage = logoBytes == null ? null : pw.MemoryImage(logoBytes);
 
     final ink = PdfColor.fromInt(0xFF1B1B1B);
-    final green = PdfColor.fromInt(0xFF0B5D4B);
+    final green = PdfColor.fromInt(0xFF173652);
     final gold = PdfColor.fromInt(0xFFB8860B);
     final line = PdfColor.fromInt(0xFFB9B9B9);
     final muted = PdfColor.fromInt(0xFF6B6B6B);
