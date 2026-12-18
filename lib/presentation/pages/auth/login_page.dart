@@ -5,6 +5,7 @@ import '../../../core/storage/device_settings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../widgets/app_ui.dart';
+import '../setup/initial_setup_page.dart';
 
 class LoginPage extends StatefulWidget {
   final AppDatabase db;
@@ -69,16 +70,57 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _forgotPassword() async {
-    await showDialog<void>(
+    final reset = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('نسيت كلمة المرور؟'),
         content: const Text('يرجى طلب المساعدة من خدمة عملاء تطبيق رصين المالي. لا يمكن استرجاع كلمة المرور الأصلية.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إغلاق')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف جميع البيانات', style: TextStyle(color: AppColors.error))),
         ],
       ),
     );
+    if (reset != true || !mounted) return;
+    String confirmation = '';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, refresh) => AlertDialog(
+          title: const Text('حذف نهائي لجميع بيانات التطبيق'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('سيتم حذف جميع الموظفين والحركات والعملات والإعدادات. لا يمكن التراجع. اكتب حذف للتأكيد. النسخ الاحتياطية الخارجية لن تُحذف.'),
+            TextField(onChanged: (value) => refresh(() => confirmation = value)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            FilledButton(
+              onPressed: confirmation.trim() == 'حذف' ? () => Navigator.pop(dialogContext, true) : null,
+              child: const Text('حذف نهائي'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _loading = true);
+    try {
+      await widget.db.transaction(() async {
+        for (final table in ['edits', 'transactions', 'currencies', 'users', 'offices']) {
+          await widget.db.customStatement('DELETE FROM ' + table);
+        }
+      });
+      await DeviceSettings.writeAll(<String, dynamic>{});
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => InitialSetupPage(db: widget.db)),
+        (route) => false,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر إكمال إعادة التهيئة')));
+    }
   }
 
   @override
