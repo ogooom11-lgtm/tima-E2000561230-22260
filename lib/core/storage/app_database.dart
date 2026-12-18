@@ -145,13 +145,31 @@ class AppDatabase extends _$AppDatabase {
       (delete(currencies)..where((c) => c.id.equals(id))).go();
 
   // ---------- Transactions ----------
-  Future<int> insertTransaction(TransactionsCompanion entry) =>
-      into(transactions).insert(entry);
+  void _validateFinancialValues(TransactionsCompanion entry) {
+    void validate(double? value, String field, {bool positive = false}) {
+      if (value == null) return;
+      if (!value.isFinite || value.abs() >= 1e15 ||
+          (positive ? value <= 0 : value < 0)) {
+        throw ArgumentError('Invalid financial value: $field');
+      }
+    }
+    if (entry.amount.present) validate(entry.amount.value, 'amount', positive: true);
+    if (entry.targetAmount.present) validate(entry.targetAmount.value, 'targetAmount', positive: true);
+    if (entry.exchangeRate.present) validate(entry.exchangeRate.value, 'exchangeRate', positive: true);
+    if (entry.fees.present) validate(entry.fees.value, 'fees');
+  }
+
+  Future<int> insertTransaction(TransactionsCompanion entry) {
+    _validateFinancialValues(entry);
+    return into(transactions).insert(entry);
+  }
   Future<List<Transaction>> getAllTransactions() => (select(
     transactions,
   )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).get();
-  Future<int> updateTransaction(int id, TransactionsCompanion entry) =>
-      (update(transactions)..where((t) => t.id.equals(id))).write(entry);
+  Future<int> updateTransaction(int id, TransactionsCompanion entry) {
+    _validateFinancialValues(entry);
+    return (update(transactions)..where((t) => t.id.equals(id))).write(entry);
+  }
   Future<int> deleteTransaction(int id) =>
       (delete(transactions)..where((t) => t.id.equals(id))).go();
 
