@@ -104,7 +104,7 @@ class AppTheme {
     brightness: Brightness.dark,
     colorScheme: const ColorScheme.dark(
       primary: AppColors.brandGreenLight,
-      onPrimary: Color(0xFF04231D),
+      onPrimary: Color(0xFF0B1B2D),
       primaryContainer: AppColors.darkSelected,
       onPrimaryContainer: AppColors.brandGreenLight,
       secondary: AppColors.brandGoldLight,
@@ -143,7 +143,7 @@ class AppTheme {
     primaryText: AppColors.darkPrimaryText,
     secondaryText: AppColors.darkSecondaryText,
     accent: AppColors.brandGreenLight,
-    onAccent: const Color(0xFF04231D),
+    onAccent: const Color(0xFF0B1B2D),
   );
 
   static ThemeData _build({
