@@ -26,7 +26,7 @@ class _SupportPageState extends State<SupportPage> {
   final List<File> attachments = [];
 
   Future<void> pickAttachments() async {
-    final result = await FilePicker.platform.pickFiles(allowMultiple: true);
+    final result = await FilePicker.pickFiles(allowMultiple: true);
     if (!mounted || result == null || busy) return;
     setState(() {
       for (final item in result.files) {
