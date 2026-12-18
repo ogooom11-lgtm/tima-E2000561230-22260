@@ -6,6 +6,7 @@ import '../../../core/storage/app_database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_denoms.dart';
+import '../../../core/utils/fixed_decimal.dart';
 import '../../widgets/app_ui.dart';
 
 /// صفحة تفاصيل اليوم — تصميم عصري: مؤشرات رئيسية أنيقة، تفصيل حسب العملة،
@@ -111,10 +112,17 @@ class _DailyReportPageState extends State<DailyReportPage> {
   _DayTotals _buildTotals(List<Transaction> dayTxs) {
     final totals = _DayTotals();
 
+    final exactTotals = <Map<String, double>, Map<String, BigInt>>{};
     void addAmount(Map<String, double> map, int? currencyId, double? amount) {
       if (currencyId == null || amount == null) return;
       final code = _codeOf(currencyId);
-      map[code] = (map[code] ?? 0) + amount.abs();
+      if (!amount.isFinite || amount.abs() >= 1e15) {
+        throw StateError('Invalid legacy monetary value');
+      }
+      final units = FixedDecimal.parse(amount.abs().toStringAsFixed(2), scale: 2).units;
+      final exact = exactTotals.putIfAbsent(map, () => <String, BigInt>{});
+      exact[code] = (exact[code] ?? BigInt.zero) + units;
+      map[code] = double.parse(FixedDecimal(exact[code]!, 2).toString());
     }
 
     for (final t in dayTxs) {
