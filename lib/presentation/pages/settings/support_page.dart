@@ -104,6 +104,30 @@ class _SupportPageState extends State<SupportPage> {
     }
   }
 
+  Future<void> flushRevisions() async {
+    final service = SupportTelegramService(
+      token: const String.fromEnvironment('FINAXIS_SUPPORT_BOT_TOKEN'),
+      chatId: const String.fromEnvironment('FINAXIS_SUPPORT_CHAT_ID', defaultValue: '8597783492'),
+    );
+    for (final row in await repo.pendingRevisions()) {
+      await service.sendText('FinAxis Support #${row['request_id']} — تعديل #${row['id']}\nالمكتب: ${row['office']}\nالموظف: ${row['employee']}\n${row['description']}');
+      await repo.markRevisionSent(row['id'] as int);
+    }
+  }
+
+  Future<void> retryRevisions() async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await flushRevisions();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا توجد تعديلات معلقة')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر إرسال بعض التعديلات، حاول مجدداً')));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   bool canEdit(Map<String, dynamic> row) {
     final sent = row['sent_at'] as int?;
     final elapsed = sent == null ? -1 : DateTime.now().toUtc().millisecondsSinceEpoch - sent;
@@ -127,10 +151,7 @@ class _SupportPageState extends State<SupportPage> {
     setState(() => busy = true);
     try {
       await repo.revise(row['id'] as int, revised);
-      await SupportTelegramService(
-        token: const String.fromEnvironment('FINAXIS_SUPPORT_BOT_TOKEN'),
-        chatId: const String.fromEnvironment('FINAXIS_SUPPORT_CHAT_ID', defaultValue: '8597783492'),
-      ).sendText('FinAxis Support #${row['id']} — تعديل الطلب\nالمكتب: ${row['office']}\nالموظف: ${row['employee']}\n$revised');
+      await flushRevisions();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ التعديل وإبلاغ الدعم')));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر إكمال التعديل أو إبلاغ الدعم. راجع السجل.')));
@@ -169,6 +190,7 @@ class _SupportPageState extends State<SupportPage> {
       const Text('سيتم إرسال اسم المكتب والموظف مع الطلب إلى الدعم الفني.'),
       const SizedBox(height: 12),
       FilledButton(onPressed: busy ? null : submit, child: Text(busy ? 'جارٍ الإرسال...' : 'إرسال الطلب')),
+      OutlinedButton.icon(onPressed: busy ? null : retryRevisions, icon: const Icon(Icons.sync), label: const Text('إعادة إرسال التعديلات المعلقة')),
       const Divider(height: 40),
       Text('سجل الطلبات', style: Theme.of(context).textTheme.titleLarge),
       FutureBuilder<List<Map<String, dynamic>>>(
