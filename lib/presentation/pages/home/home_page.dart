@@ -956,13 +956,14 @@ class _WindowsTitleBar extends StatelessWidget {
     return Container(
       height: AppDims.titleBarHeight,
       decoration: BoxDecoration(
-        color: dark ? AppColors.darkTitleBar : AppColors.lightTitleBar,
+        gradient: LinearGradient(colors: dark ? const [Color(0xFF10263D), Color(0xFF173652)] : const [Color(0xFFFFFFFF), Color(0xFFF5F7FA)]),
         border: Border(bottom: BorderSide(color: AppUi.border(context))),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Row(
         children: [
           IconButton(
+            style: IconButton.styleFrom(backgroundColor: AppUi.sunken(context), foregroundColor: AppUi.accent(context)),
             tooltip: showBack ? 'رجوع' : 'الرئيسية',
             onPressed: showBack ? onBack : onHome,
             icon: Icon(
@@ -1011,7 +1012,7 @@ class _WindowsTitleBar extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: AppUi.textPrimary(context),
-                      fontSize: 14.5,
+                      fontSize: 16,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -1020,12 +1021,15 @@ class _WindowsTitleBar extends StatelessWidget {
             ),
           ),
           const Spacer(),
+          Container(width: 1, height: 24, color: AppUi.border(context)),
+          const SizedBox(width: 6),
           IconButton(
             tooltip: alertCount > 0
                 ? 'تنبيهات الصندوق ($alertCount)'
                 : 'تنبيهات الصندوق',
             onPressed: onAlerts,
             icon: Badge(
+              backgroundColor: AppColors.error,
               isLabelVisible: alertCount > 0,
               label: Text('$alertCount'),
               child: Icon(
@@ -1036,6 +1040,7 @@ class _WindowsTitleBar extends StatelessWidget {
             ),
           ),
           IconButton(
+            style: IconButton.styleFrom(foregroundColor: AppUi.accent(context)),
             tooltip: dark ? 'الوضع الفاتح' : 'الوضع الداكن',
             onPressed: onToggleTheme,
             icon: Icon(
