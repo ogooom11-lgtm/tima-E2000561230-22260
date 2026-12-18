@@ -316,7 +316,7 @@ class _SidebarBrand extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'رصين المالي',
+                    'FinAxis',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
