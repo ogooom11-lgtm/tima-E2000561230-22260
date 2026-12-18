@@ -140,23 +140,32 @@ class TelegramBotBrain {
   static Timer? _timer;
   static int _offset = 0;
   static bool _busy = false;
+  static HttpClient? _pollClient;
+  static int _generation = 0;
 
   /// يبدأ الاستماع (مرة واحدة). لا يرمي أبداً — الإشعارات اختيارية.
   static void start() {
-    _timer ??= Timer.periodic(const Duration(seconds: 5), (_) => _poll());
+    if (_timer != null || TelegramConfig.botToken.isEmpty) return;
+    _generation++;
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _poll());
+    unawaited(_poll());
   }
 
   static void stop() {
     _timer?.cancel();
     _timer = null;
+    _generation++;
+    _pollClient?.close(force: true);
   }
 
   static Future<void> _poll() async {
-    if (_busy) return;
+    if (_busy || _timer == null) return;
+    final generation = _generation;
     _busy = true;
     HttpClient? client;
     try {
       client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+      _pollClient = client;
       final uri = Uri.https(
         'api.telegram.org',
         '/bot${TelegramConfig.botToken}/getUpdates',
@@ -176,6 +185,7 @@ class TelegramBotBrain {
       if (result is! List) return;
 
       for (final update in result) {
+        if (_timer == null || generation != _generation) return;
         if (update is! Map<String, dynamic>) continue;
         final updateId = update['update_id'];
         if (updateId is int && updateId >= _offset) _offset = updateId + 1;
@@ -184,7 +194,7 @@ class TelegramBotBrain {
         if (message is! Map<String, dynamic>) continue;
         final chat = message['chat'];
         final chatId = chat is Map<String, dynamic> ? chat['id'] : null;
-        if (chatId == null) continue;
+        if (chatId == null || message['text'] != '/start') continue;
 
         // رد تلقائي برمز الربط على أي رسالة (مثل /start) — بصمت.
         await TelegramNotifier.sendLinkCode('$chatId');
@@ -193,6 +203,7 @@ class TelegramBotBrain {
       // البوت اختياري: نتجاهل كل الأخطاء بصمت.
     } finally {
       client?.close(force: true);
+      _pollClient = null;
       _busy = false;
     }
   }
