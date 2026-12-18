@@ -29,6 +29,30 @@ class SupportRepository {
     ''');
   }
 
+  Future<void> initializeAttachments() async {
+    await initialize();
+    await db.customStatement('CREATE TABLE IF NOT EXISTS support_attachments (id INTEGER PRIMARY KEY AUTOINCREMENT, request_id INTEGER NOT NULL, path TEXT NOT NULL, sent INTEGER NOT NULL DEFAULT 0)');
+  }
+
+  Future<void> addAttachment(int id, String path) async {
+    await initializeAttachments();
+    await db.customStatement('INSERT INTO support_attachments (request_id,path) VALUES (?,?)', [id,path]);
+  }
+
+  Future<List<Map<String,dynamic>>> pendingAttachments(int id) async {
+    await initializeAttachments();
+    final rows = await db.customSelect('SELECT * FROM support_attachments WHERE request_id=? AND sent=0', variables: [Variable(id)]).get();
+    return rows.map((r) => r.data).toList();
+  }
+
+  Future<void> markAttachmentSent(int id) async {
+    await db.customStatement('UPDATE support_attachments SET sent=1 WHERE id=?', [id]);
+  }
+
+  Future<void> recordMessage(int id, int messageId) async {
+    await db.customStatement('UPDATE support_requests SET telegram_message_id=? WHERE id=?', [messageId,id]);
+  }
+
   Future<int> create({required String office, required String employee,
       required String category, required String subject, required String description}) async {
     await initialize();
