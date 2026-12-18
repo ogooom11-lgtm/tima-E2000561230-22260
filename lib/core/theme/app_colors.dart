@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// نظام ألوان "رصين المالي" — مصمم خصيصاً لسطح مكتب ويندوز.
+/// نظام ألوان "FinAxis" — مصمم خصيصاً لسطح مكتب ويندوز.
 ///
-/// الفلسفة: خلفيات محايدة هادئة (رمادي فلوينت) + هوية زمردية عميقة
+/// الفلسفة: خلفيات محايدة هادئة (رمادي فلوينت) + هوية كحلية عميقة
 /// + لمسة ذهبية دافئة للتمييز. التباين مضبوط ليكون مريحاً لساعات العمل
 /// الطويلة أمام شاشة كبيرة، مع وضوح كامل للأرقام المالية.
 class AppColors {
@@ -12,26 +12,26 @@ class AppColors {
   // هوية العلامة
   // ---------------------------------------------------------------------
 
-  /// الأخضر الزمردي الأساسي — أزرار، روابط، عناصر مفعّلة.
-  static const Color brandGreen = Color(0xFF0E6B58);
+  /// الأزرق المالي الأساسي — أزرار، روابط، عناصر مفعّلة.
+  static const Color brandGreen = Color(0xFF173652);
 
   /// نسخة داكنة للتدرجات والأسطح البارزة.
-  static const Color brandGreenDark = Color(0xFF07443A);
+  static const Color brandGreenDark = Color(0xFF0B1B2D);
 
-  /// نسخة أفتح تُستخدم في الوضع الداكن حيث يحتاج الأخضر إشراقاً.
-  static const Color brandGreenLight = Color(0xFF2FA98D);
+  /// نسخة أفتح تُستخدم في الوضع الداكن حيث يحتاج الأزرق إشراقاً.
+  static const Color brandGreenLight = Color(0xFF81B2E0);
 
   /// خلفية خفيفة جداً بلون الهوية (تظليل، شارات، أيقونات).
-  static const Color brandGreenSoft = Color(0xFFE8F5F1);
+  static const Color brandGreenSoft = Color(0xFFE7EFF8);
 
   /// الذهبي الدافئ — لون التمييز الثانوي.
-  static const Color brandGold = Color(0xFFD4A64A);
+  static const Color brandGold = Color(0xFFD4AF58);
 
   /// ذهبي داكن يصلح للنص فوق الخلفيات الفاتحة (تباين كافٍ).
-  static const Color brandGoldDark = Color(0xFF97671A);
+  static const Color brandGoldDark = Color(0xFF876019);
 
   /// ذهبي فاتح للوضع الداكن.
-  static const Color brandGoldLight = Color(0xFFE9C270);
+  static const Color brandGoldLight = Color(0xFFF5DF9A);
 
   /// خلفية ذهبية خفيفة.
   static const Color brandGoldSoft = Color(0xFFFBF3E2);
@@ -91,7 +91,7 @@ class AppColors {
   // ---------------------------------------------------------------------
 
   /// خلفية النافذة الرئيسية.
-  static const Color lightBackground = Color(0xFFF2F5F7);
+  static const Color lightBackground = Color(0xFFF5F7FA);
 
   /// خلفية البطاقات واللوحات.
   static const Color lightSecondaryBackground = neutral0;
@@ -123,12 +123,12 @@ class AppColors {
   // أسطح الوضع الداكن
   // ---------------------------------------------------------------------
 
-  static const Color darkBackground = Color(0xFF10161A);
-  static const Color darkSecondaryBackground = Color(0xFF192126);
-  static const Color darkElevated = Color(0xFF1F282E);
-  static const Color darkSunken = Color(0xFF141B1F);
-  static const Color darkSidebar = Color(0xFF141C21);
-  static const Color darkTitleBar = Color(0xFF171F24);
+  static const Color darkBackground = Color(0xFF0B1B2D);
+  static const Color darkSecondaryBackground = Color(0xFF14283D);
+  static const Color darkElevated = Color(0xFF1B334B);
+  static const Color darkSunken = Color(0xFF102238);
+  static const Color darkSidebar = Color(0xFF102238);
+  static const Color darkTitleBar = Color(0xFF14283D);
 
   static const Color darkPrimaryText = Color(0xFFF2F5F6);
   static const Color darkSecondaryText = Color(0xFFA7B4BC);
@@ -136,7 +136,7 @@ class AppColors {
 
   static const Color darkHover = Color(0xFF232D33);
   static const Color darkPressed = Color(0xFF2A353C);
-  static const Color darkSelected = Color(0xFF16332C);
+  static const Color darkSelected = Color(0xFF25496C);
 
   static const Color darkBorder = Color(0xFF2B363D);
   static const Color darkBorderStrong = Color(0xFF3A474F);
@@ -150,13 +150,13 @@ class AppColors {
 
   /// تدرّج الهوية المستخدم في الرؤوس واللوحات المميزة.
   static const List<Color> brandGradient = [
-    Color(0xFF0E6B58),
-    Color(0xFF07443A),
+    Color(0xFF173652),
+    Color(0xFF0B1B2D),
   ];
 
   /// تدرّج ذهبي للعناصر الاحتفالية (النجاح، الترحيب).
   static const List<Color> goldGradient = [
-    Color(0xFFD4A64A),
-    Color(0xFFA9761F),
+    Color(0xFFD4AF58),
+    Color(0xFFA47B32),
   ];
 }
