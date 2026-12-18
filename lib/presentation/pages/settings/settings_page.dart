@@ -1652,7 +1652,7 @@ class _SettingsPageState extends State<SettingsPage> {
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              Image.asset('assets/images/app_icon.png', width: 84, height: 84, fit: BoxFit.contain),
+              Image.asset('assets/images/finaxis_logo_gold.png', width: 84, height: 84, fit: BoxFit.contain),
               const SizedBox(height: 16),
               Text('FinAxis', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
               const Text('FINANCE AXIS'),
