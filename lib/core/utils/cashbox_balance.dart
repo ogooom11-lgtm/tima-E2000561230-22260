@@ -249,7 +249,7 @@ class CashboxBalanceCalculator {
 
     for (final t in all) {
       if (!touchesCurrency(t)) continue;
-      final amount = amountOnCurrency(t).abs();
+      final amount = _minorUnits(amountOnCurrency(t)).abs();
       final type = t.type;
 
       // المعلقة (كل الأوقات) — تسليم مضاف ومفعّل
@@ -257,43 +257,43 @@ class CashboxBalanceCalculator {
           t.status == 'مضافة' &&
           t.movementState == 'مفعلة') {
         stats.pendingCount += 1;
-        stats.pendingAmount += amount;
+        stats._pendingUnits += amount;
       }
 
       // إحصائيات اليوم فقط
       if (!isSameDay(t.createdAt)) continue;
 
       stats.addedTodayCount += 1;
-      stats.addedTodayAmount += amount;
+      stats._addedTodayUnits += amount;
 
       if (isCancelled(t)) {
         stats.cancelledCount += 1;
-        stats.cancelledAmount += amount;
+        stats._cancelledUnits += amount;
         continue;
       }
 
       if (isDeliveryType(type)) {
         stats.deliveryCount += 1;
-        stats.deliveryAmount += amount;
+        stats._deliveryUnits += amount;
         if (t.status == 'تم التسليم') {
           stats.deliveredDoneCount += 1;
-          stats.deliveredDoneAmount += amount;
+          stats._deliveredDoneUnits += amount;
         }
       } else if (isUserType(type)) {
         // حركة يوزر = تسليم مكتمل فوراً
         stats.deliveryCount += 1;
-        stats.deliveryAmount += amount;
+        stats._deliveryUnits += amount;
         stats.deliveredDoneCount += 1;
-        stats.deliveredDoneAmount += amount;
+        stats._deliveredDoneUnits += amount;
       } else if (isReceiveType(type)) {
         stats.receiveCount += 1;
-        stats.receiveAmount += amount;
+        stats._receiveUnits += amount;
       } else if (isSentType(type)) {
         stats.sentCount += 1;
-        stats.sentAmount += amount;
+        stats._sentUnits += amount;
       } else if (isExchangeType(type)) {
         stats.exchangeCount += 1;
-        stats.exchangeAmount += amount;
+        stats._exchangeUnits += amount;
       }
     }
 
@@ -304,26 +304,34 @@ class CashboxBalanceCalculator {
 /// إحصائيات يوم واحد + المعلقة لعملة.
 class CurrencyDayStats {
   int addedTodayCount = 0;
-  double addedTodayAmount = 0;
+  BigInt _addedTodayUnits = BigInt.zero;
+  double get addedTodayAmount => _displayAmount(_addedTodayUnits);
 
   int deliveryCount = 0;
-  double deliveryAmount = 0;
+  BigInt _deliveryUnits = BigInt.zero;
+  double get deliveryAmount => _displayAmount(_deliveryUnits);
 
   int receiveCount = 0;
-  double receiveAmount = 0;
+  BigInt _receiveUnits = BigInt.zero;
+  double get receiveAmount => _displayAmount(_receiveUnits);
 
   int sentCount = 0;
-  double sentAmount = 0;
+  BigInt _sentUnits = BigInt.zero;
+  double get sentAmount => _displayAmount(_sentUnits);
 
   int exchangeCount = 0;
-  double exchangeAmount = 0;
+  BigInt _exchangeUnits = BigInt.zero;
+  double get exchangeAmount => _displayAmount(_exchangeUnits);
 
   int deliveredDoneCount = 0;
-  double deliveredDoneAmount = 0;
+  BigInt _deliveredDoneUnits = BigInt.zero;
+  double get deliveredDoneAmount => _displayAmount(_deliveredDoneUnits);
 
   int cancelledCount = 0;
-  double cancelledAmount = 0;
+  BigInt _cancelledUnits = BigInt.zero;
+  double get cancelledAmount => _displayAmount(_cancelledUnits);
 
   int pendingCount = 0;
-  double pendingAmount = 0;
+  BigInt _pendingUnits = BigInt.zero;
+  double get pendingAmount => _displayAmount(_pendingUnits);
 }
