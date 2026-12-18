@@ -1,5 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+import 'package:crypto/crypto.dart';
+import '../services/windows_data_protection.dart';
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -78,21 +81,36 @@ class DeviceSettings {
     await _write(data);
   }
 
-  static Future<int?> rememberedUserId() async {
-    final data = await _read();
-    final value = data['rememberedUserId'];
-    return value is int ? value : null;
+  static Future<Map<String, dynamic>?> rememberedSession() async {
+    try {
+      final data = await _read();
+      final value = data['protectedSession'];
+      if (value is! String) return null;
+      final decoded = jsonDecode(utf8.decode(WindowsDataProtection.unprotect(base64Decode(value))));
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } catch (_) {
+      return null;
+    }
   }
 
-  static Future<void> rememberUser(int userId) async {
+  static String credentialFingerprint(String passwordHash) =>
+      sha256.convert(utf8.encode(passwordHash)).toString();
+
+  static Future<void> rememberUser(int userId, String passwordHash) async {
     final data = await _read();
-    data['rememberedUserId'] = userId;
+    final payload = utf8.encode(jsonEncode({
+      'id': userId,
+      'credential': credentialFingerprint(passwordHash),
+    }));
+    data['protectedSession'] = base64Encode(WindowsDataProtection.protect(Uint8List.fromList(payload)));
+    data.remove('rememberedUserId');
     await _write(data);
   }
 
   static Future<void> clearRememberedUser() async {
     final data = await _read();
     data.remove('rememberedUserId');
+    data.remove('protectedSession');
     await _write(data);
   }
 
