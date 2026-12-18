@@ -213,7 +213,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ],
                 ),
-                child: Image.asset('assets/images/app_icon.png', fit: BoxFit.contain),
+                child: Image.asset('assets/images/finaxis_logo_gold.png', fit: BoxFit.contain),
               ),
             ),
             const SizedBox(height: 18),
@@ -392,7 +392,7 @@ class _BrandPanel extends StatelessWidget {
                           color: Colors.white.withValues(alpha: 0.16),
                         ),
                       ),
-                      child: Image.asset('assets/images/app_icon.png', fit: BoxFit.contain),
+                      child: Image.asset('assets/images/finaxis_logo_gold.png', fit: BoxFit.contain),
                     ),
                     const SizedBox(width: 14),
                     const Text(
