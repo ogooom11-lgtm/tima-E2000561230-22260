@@ -59,7 +59,16 @@ class _LoginPageState extends State<LoginPage> {
     }
 
     if (_rememberMe) {
-      await DeviceSettings.rememberUser(user.id);
+      try {
+        await DeviceSettings.rememberUser(user.id, user.password);
+      } catch (_) {
+        await DeviceSettings.clearRememberedUser();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذر حفظ جلسة الدخول الآمنة على هذا الجهاز')),
+          );
+        }
+      }
     } else {
       await DeviceSettings.clearRememberedUser();
     }
