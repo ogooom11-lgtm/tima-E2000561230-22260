@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/storage/app_database.dart';
+import '../../../core/utils/fixed_decimal.dart';
 import '../../../core/utils/currency_denoms.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -386,7 +387,7 @@ class _AddReceivePageState extends State<AddReceivePage> {
                     validator: (value) =>
                         value == null ||
                             value.trim().isEmpty ||
-                            double.tryParse(value) == null
+                            !_validMoney(value)
                         ? "مطلوب رقم صالح"
                         : null,
                   ),
@@ -459,7 +460,7 @@ class _AddReceivePageState extends State<AddReceivePage> {
                           if (value == null || value.trim().isEmpty) {
                             return "مطلوب عند تفعيل المبلغ الثاني";
                           }
-                          if (double.tryParse(value) == null) {
+                          if (!_validMoney(value)) {
                             return "أدخل رقماً صالحاً";
                           }
                         }
@@ -600,5 +601,15 @@ class _AddReceivePageState extends State<AddReceivePage> {
       ),
       ),
     );
+  }
+}
+
+// Validate the original decimal text before converting to the legacy storage type.
+bool _validMoney(String value) {
+  try {
+    final amount = FixedDecimal.parse(value, scale: 2);
+    return amount.units > BigInt.zero && amount.units <= BigInt.from(9007199254740991);
+  } on FormatException {
+    return false;
   }
 }
