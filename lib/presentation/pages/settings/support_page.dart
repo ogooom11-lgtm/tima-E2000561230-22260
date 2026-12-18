@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../core/storage/app_database.dart';
 import '../../../core/storage/device_settings.dart';
@@ -19,6 +21,19 @@ class _SupportPageState extends State<SupportPage> {
   final details = TextEditingController();
   String category = 'بلاغ عن خطأ';
   bool busy = false;
+  final List<File> attachments = [];
+
+  Future<void> pickAttachments() async {
+    final result = await FilePicker.platform.pickFiles(allowMultiple: true);
+    if (!mounted || result == null || busy) return;
+    setState(() {
+      for (final item in result.files) {
+        if (item.path != null && item.size <= 49 * 1024 * 1024 && !attachments.any((f) => f.path == item.path)) {
+          attachments.add(File(item.path!));
+        }
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -45,6 +60,10 @@ class _SupportPageState extends State<SupportPage> {
       final messageId = await service.sendText(
         'FinAxis Support #$id\nالمكتب: $office\nالموظف: ${widget.user.username}\nالنوع: $category\nالعنوان: $title\n$description');
       await repo.markSent(id, messageId);
+      for (final file in attachments) {
+        await service.sendAttachment(file, replyTo: messageId);
+      }
+      attachments.clear();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إرسال الطلب')));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر إكمال الإرسال. تحقق من سجل الطلبات.')));
@@ -68,6 +87,18 @@ class _SupportPageState extends State<SupportPage> {
       const SizedBox(height: 12),
       TextField(controller: subject, enabled: !busy, maxLength: 120, decoration: const InputDecoration(labelText: 'عنوان الطلب')),
       TextField(controller: details, enabled: !busy, maxLength: 2500, minLines: 4, maxLines: 8, decoration: const InputDecoration(labelText: 'شرح التفاصيل')),
+      OutlinedButton.icon(
+        onPressed: busy ? null : pickAttachments,
+        icon: const Icon(Icons.attach_file),
+        label: const Text('إضافة صور أو فيديو أو ملفات'),
+      ),
+      const Text('الحد الأقصى لكل ملف: 49 MiB'),
+      ...attachments.map((file) => ListTile(
+        leading: const Icon(Icons.insert_drive_file_outlined),
+        title: Text(file.uri.pathSegments.last),
+        trailing: IconButton(icon: const Icon(Icons.close),
+          onPressed: busy ? null : () => setState(() => attachments.remove(file))),
+      )),
       const Text('سيتم إرسال اسم المكتب والموظف مع الطلب إلى الدعم الفني.'),
       const SizedBox(height: 12),
       FilledButton(onPressed: busy ? null : submit, child: Text(busy ? 'جارٍ الإرسال...' : 'إرسال الطلب')),
