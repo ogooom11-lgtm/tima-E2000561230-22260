@@ -15,6 +15,7 @@ import '../../../core/services/telegram_notifier.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import 'denoms_registration_page.dart';
+import 'support_page.dart';
 import '../../shell/shell_scope.dart';
 import '../../widgets/app_ui.dart';
 import '../../widgets/receipt_settings_card.dart';
@@ -1675,6 +1676,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   title: Text(item.$2),
                   subtitle: SelectableText(item.$3),
                 ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                icon: const Icon(Icons.support_agent),
+                label: const Text('الدعم والملاحظات'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => SupportPage(db: widget.db, user: _currentUser),
+                )),
+              ),
               const Divider(height: 32),
               Text('FinAxis © 2026', style: theme.textTheme.bodySmall),
             ],
