@@ -41,4 +41,23 @@ class CashStockRepository {
       }
     });
   }
+  /// Replace one currency's stock atomically after a manual count.
+  Future<void> replace(int currencyId, Map<int, int> counts) async {
+    if (counts.entries.any((entry) => entry.key <= 0 || entry.value < 0)) {
+      throw ArgumentError('Invalid denomination or quantity');
+    }
+    await db.transaction(() async {
+      await initialize();
+      await db.customStatement('DELETE FROM cash_stock WHERE currency_id = ?', [currencyId]);
+      await apply(currencyId, counts);
+    });
+  }
+
+  /// Clear stock as part of an explicitly confirmed financial reset.
+  Future<void> clearAll() async {
+    await db.transaction(() async {
+      await initialize();
+      await db.customStatement('DELETE FROM cash_stock');
+    });
+  }
 }
