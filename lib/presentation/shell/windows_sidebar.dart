@@ -188,7 +188,7 @@ class WindowsSidebar extends StatelessWidget {
           ? AppDims.sidebarCollapsedWidth
           : AppDims.sidebarWidth,
       decoration: BoxDecoration(
-        color: dark ? AppColors.darkSidebar : AppColors.lightSidebar,
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: dark ? const [Color(0xFF10263D), Color(0xFF0B1B2D)] : const [Color(0xFFFFFFFF), Color(0xFFF5F7FA)]),
         border: BorderDirectional(
           end: BorderSide(color: AppUi.border(context)),
         ),
@@ -271,8 +271,8 @@ class _SidebarBrand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final logo = Container(
-      width: 34,
-      height: 34,
+      width: 38,
+      height: 38,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: AlignmentDirectional.topStart,
@@ -330,7 +330,7 @@ class _SidebarBrand extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'إدارة الصناديق والحوالات',
+                    'FINANCE AXIS',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -402,7 +402,7 @@ class _SidebarTileState extends State<_SidebarTile> {
 
     final Color bg;
     if (selected) {
-      bg = dark ? AppColors.darkSelected : AppColors.brandGreenSoft;
+      bg = dark ? const Color(0xFF173652) : const Color(0xFFE8EEF5);
     } else if (_hover) {
       bg = widget.danger
           ? accent.withValues(alpha: 0.10)
@@ -416,7 +416,8 @@ class _SidebarTileState extends State<_SidebarTile> {
       height: AppDims.navItemHeight,
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(AppDims.radiusSm),
+        borderRadius: BorderRadius.circular(10),
+        border: selected ? Border.all(color: AppColors.brandGold.withValues(alpha: .45)) : null,
       ),
       child: Row(
         children: [
@@ -428,11 +429,11 @@ class _SidebarTileState extends State<_SidebarTile> {
             height: selected ? 18 : 0,
             margin: const EdgeInsetsDirectional.only(start: 2, end: 5),
             decoration: BoxDecoration(
-              color: accent,
+              color: AppColors.brandGold,
               borderRadius: BorderRadius.circular(3),
             ),
           ),
-          SizedBox(width: selected ? 0 : 10),
+          const SizedBox(width: 5),
           Icon(
             selected ? widget.item.selectedIcon : widget.item.icon,
             size: 18,
@@ -473,7 +474,7 @@ class _SidebarTileState extends State<_SidebarTile> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(onTap: widget.onTap, child: tile),
+        child: Material(color: Colors.transparent, child: InkWell(onTap: widget.onTap, borderRadius: BorderRadius.circular(10), child: tile)),
       ),
     );
   }
