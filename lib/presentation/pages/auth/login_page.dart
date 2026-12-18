@@ -17,20 +17,20 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
-  final _usernameController = TextEditingController();
+  late final Future<List<User>> _employees = widget.db.getAllUsers();
+  User? _selectedEmployee;
   final _passwordController = TextEditingController();
   final _passwordFocus = FocusNode();
 
-  bool _rememberMe = false;
   bool _loading = false;
   bool _obscure = true;
 
   Future<void> _login() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_loading || !_formKey.currentState!.validate() || _selectedEmployee == null) return;
 
     setState(() => _loading = true);
     final user = await widget.db.authenticateUser(
-      _usernameController.text,
+      _selectedEmployee!.username,
       _passwordController.text,
     );
 
@@ -56,11 +56,7 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
-    if (_rememberMe) {
-      await DeviceSettings.rememberUser(user.id);
-    } else {
-      await DeviceSettings.clearRememberedUser();
-    }
+    await DeviceSettings.clearRememberedUser();
 
     if (!mounted) return;
     final setupDone = await DeviceSettings.isOfficeSetupCompleted();
@@ -72,9 +68,21 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
+  Future<void> _forgotPassword() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('نسيت كلمة المرور؟'),
+        content: const Text('يرجى طلب المساعدة من خدمة عملاء تطبيق رصين المالي. لا يمكن استرجاع كلمة المرور الأصلية.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق')),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
-    _usernameController.dispose();
     _passwordController.dispose();
     _passwordFocus.dispose();
     super.dispose();
@@ -179,19 +187,29 @@ class _LoginPageState extends State<LoginPage> {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 26),
-          TextFormField(
-            controller: _usernameController,
-            textInputAction: TextInputAction.next,
-            autofocus: true,
-            onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
-            decoration: const InputDecoration(
-              labelText: 'اسم المستخدم',
-              hintText: 'مثال: ahmad',
-              prefixIcon: Icon(Icons.person_outline_rounded),
-            ),
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'أدخل اسم المستخدم'
-                : null,
+          FutureBuilder<List<User>>(
+            future: _employees,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) return const Text('تعذر تحميل الموظفين');
+              if (!snapshot.hasData) return const LinearProgressIndicator();
+              return DropdownButtonFormField<User>(
+                isExpanded: true,
+                value: _selectedEmployee,
+                decoration: const InputDecoration(
+                  labelText: 'اختر الموظف',
+                  prefixIcon: Icon(Icons.person_outline_rounded),
+                ),
+                items: snapshot.data!.map((user) => DropdownMenuItem(
+                  value: user, child: Text(user.username),
+                )).toList(),
+                onChanged: _loading ? null : (user) {
+                  setState(() => _selectedEmployee = user);
+                  _passwordController.clear();
+                  _passwordFocus.requestFocus();
+                },
+                validator: (user) => user == null ? 'اختر الموظف' : null,
+              );
+            },
           ),
           const SizedBox(height: 14),
           TextFormField(
@@ -218,28 +236,9 @@ class _LoginPageState extends State<LoginPage> {
                 value == null || value.isEmpty ? 'أدخل كلمة المرور' : null,
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              SizedBox(
-                width: 22,
-                height: 22,
-                child: Checkbox(
-                  value: _rememberMe,
-                  onChanged: (value) =>
-                      setState(() => _rememberMe = value ?? false),
-                ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => setState(() => _rememberMe = !_rememberMe),
-                  child: Text(
-                    'تذكرني على هذا الجهاز',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                ),
-              ),
-            ],
+          TextButton(
+            onPressed: _loading ? null : _forgotPassword,
+            child: const Text('نسيت كلمة المرور؟'),
           ),
           const SizedBox(height: 20),
           SizedBox(
