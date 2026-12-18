@@ -29,6 +29,7 @@ import '../records/reconciliation_page.dart';
 import '../records/records_page.dart';
 import '../reports/daily_report_page.dart';
 import '../settings/settings_page.dart';
+import '../settings/support_page.dart';
 import '../setup/office_setup_page.dart';
 import '../transactions/add_delivery_page.dart';
 import '../transactions/add_exchange_page.dart';
@@ -582,6 +583,9 @@ class _HomePageState extends State<HomePage>
         break;
       case '/office_setup':
         page = OfficeSetupPage(db: widget.db, user: user);
+        break;
+      case '/support':
+        page = SupportPage(db: widget.db, user: user);
         break;
       case '/settings':
         page = SettingsPage(
