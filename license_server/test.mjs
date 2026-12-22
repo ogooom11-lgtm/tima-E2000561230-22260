@@ -90,4 +90,22 @@ const trial=()=>post('v1/trial',{deviceId:a,nonce:b});
 const t=await trial();assert(valid(t));now+=604799;
 assert.equal(JSON.parse((await trial()).payload).expiresAt,now+1);
 now++;await post('v1/trial',{deviceId:a,nonce:b},403);
+const health = config => worker.fetch(new Request('https://test/health'), config);
+assert.deepEqual(await (await health(env)).json(),{service:'FinAxis',version:1});
+for (const field of Object.keys(env)) {
+  const response = await health({...env,[field]:undefined});
+  assert.equal(response.status,503);
+  assert.deepEqual(await response.json(),{error:'configuration'});
+}
+const before = messages.length;
+const check = (admin,chat) => post('telegram',{message:{
+  text:'/check',chat:{id:chat},from:{id:admin},message_id:100
+}});
+await check(9,2);
+await check(1,5);
+assert.equal(messages.length,before);
+await check(1,2);
+assert.equal(messages.length,before+1);
+assert.match(messages.at(-1).text,/نجح اختبار التوقيع/);
+console.log('PASS: health, missing configuration, private admin check');
 console.log('PASS: admin, replay, request isolation, signatures, contention, expiry, failure recovery, rollback, trial');
