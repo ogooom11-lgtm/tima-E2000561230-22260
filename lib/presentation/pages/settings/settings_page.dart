@@ -1209,7 +1209,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           subtitle: Text(
             _whatsHover
-                ? 'عند اقتراب المؤشر من الفاصل يتوسّع الجانب الذي يشير إليه — واتساب أو التطبيق — بحركة سلسة'
+                ? 'عند مرور المؤشر على جهة — واتساب أو التطبيق — تأخذ تلك الجهة الحصة الأكبر والأخرى الأصغر، بحركة سلسة'
                 : 'موقوف — يبقى العرض كما ضبطته بالسحب',
           ),
           value: _whatsHover,
@@ -1233,7 +1233,7 @@ class _SettingsPageState extends State<SettingsPage> {
               const TimaSectionTitle(
                 icon: Icons.tune_rounded,
                 title: 'الجهة والعرض',
-                subtitle: 'أين تظهر اللوحة وكم تأخذ من عرض الشاشة',
+                subtitle: 'أين تظهر اللوحة وكم تأخذ من العرض — بالبكسل، لا يتأثر بتكبير النافذة',
               ),
               const SizedBox(height: 12),
               Row(

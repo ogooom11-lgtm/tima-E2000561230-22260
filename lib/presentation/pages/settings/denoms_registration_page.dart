@@ -410,6 +410,14 @@ class _CurrencyDenomCardState extends State<_CurrencyDenomCard> {
   }
 
   @override
+  void dispose() {
+    for (final ctrl in widget.row.ctrls.values) {
+      ctrl.removeListener(_changed);
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final row = widget.row;
     final total = row.total;

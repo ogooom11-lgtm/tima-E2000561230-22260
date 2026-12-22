@@ -254,12 +254,26 @@ class _HomePageState extends State<HomePage>
     DeviceSettings.saveWhatsappWidth(_whatsBase);
   }
 
+  /// العرض الفعلي المعروض للوحة — نفس قصّ البناء، حتى يبقى حساب مركز
+  /// الفاصل مطابقاً للواقع البصري دائماً.
+  double _panelDisplayWidth() {
+    final sidebarW = _sidebarCollapsed
+        ? AppDims.sidebarCollapsedWidth
+        : AppDims.sidebarWidth;
+    final avail = (_bodyWidth - sidebarW - _kWhatsDivider)
+        .clamp(480.0, double.infinity)
+        .toDouble();
+    const minW = 320.0;
+    final maxW = avail - 340 > minW ? avail - 340 : minW;
+    return _splitController.value.clamp(minW, maxW).toDouble();
+  }
+
   /// يتبع المؤشر أفقياً ويحدّد جهة الفاصل — القائمة الجانبية جزء من جهة
   /// التطبيق فتُحسب معه، فلا توجد مساحة ميتة تُغيّر التقسيم بلا حساب.
   void _updateSplitHover(double dx) {
     if (!_whatsOpen || !_whatsHover || _draggingSplit) return;
     if (_bodyWidth <= 0) return;
-    final panelW = _splitController.value;
+    final panelW = _panelDisplayWidth();
     final panelVisualRight = _whatsSide == 'right';
     final center = panelVisualRight
         ? _bodyWidth - panelW - _kWhatsDivider / 2
@@ -281,8 +295,10 @@ class _HomePageState extends State<HomePage>
     final sidebarW = _sidebarCollapsed
         ? AppDims.sidebarCollapsedWidth
         : AppDims.sidebarWidth;
+    // نفس حدود العرض المعروض في البناء (340 = مساحة التطبيق الدنيا + الفاصل).
     const minPanel = 320.0;
-    final maxPanelRaw = area - sidebarW - 320.0;
+    final avail = (area - sidebarW).clamp(480.0, double.infinity).toDouble();
+    final maxPanelRaw = avail - 340.0;
     final maxPanel = maxPanelRaw > minPanel ? maxPanelRaw : minPanel;
     final appSide = area - _whatsBase;
     double target = _whatsBase;
@@ -685,16 +701,7 @@ class _HomePageState extends State<HomePage>
                 builder: (context, constraints) {
                   _bodyWidth = constraints.maxWidth;
                   // عرض اللوحة **بكسل ثابت** لا يتأثر بتكبير/تصغير
-                  // النافذة — يتغيّر بالسحب والمرور فقط.
-                  final sidebarW = _sidebarCollapsed
-                      ? AppDims.sidebarCollapsedWidth
-                      : AppDims.sidebarWidth;
-                  final avail =
-                      (constraints.maxWidth - sidebarW - _kWhatsDivider)
-                          .clamp(480.0, double.infinity)
-                          .toDouble();
-                  final minW = 320.0;
-                  final maxW = avail - 340 > minW ? avail - 340 : minW;
+                  // النافذة — يتغيّر بالسحب والمرور فقط (انظر _panelDisplayWidth).
 
                   // في RTL يُقلب ترتيب الصف — نحدد موضع اللوحة الفيزيائي
                   // صراحة كي يوافق الاسم («اليمين» = يمين الشاشة فعلاً).
@@ -741,10 +748,10 @@ class _HomePageState extends State<HomePage>
                   final sizedWhatsPanel = AnimatedBuilder(
                     animation: _splitController,
                     builder: (context, _) {
-                      final whatsW = _splitController.value
-                          .clamp(minW, maxW)
-                          .toDouble();
-                      return SizedBox(width: whatsW, child: whatsappPanel);
+                      return SizedBox(
+                        width: _panelDisplayWidth(),
+                        child: whatsappPanel,
+                      );
                     },
                   );
 

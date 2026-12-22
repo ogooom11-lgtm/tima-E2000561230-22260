@@ -170,7 +170,7 @@ class _SupportPageState extends State<SupportPage> {
       Text('FinAxis Support', style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 16),
       DropdownButtonFormField<String>(
-        value: category,
+        initialValue: category,
         items: ['بلاغ عن خطأ', 'اقتراح تطوير', 'طلب مساعدة', 'ملاحظة عامة']
           .map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
         onChanged: busy ? null : (s) => setState(() => category = s!),
