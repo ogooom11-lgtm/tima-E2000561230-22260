@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'license_gate.dart';
 import 'core/services/app_sound.dart';
 import 'core/services/telegram_credentials.dart';
 import 'core/storage/app_database.dart';
@@ -55,7 +56,7 @@ Future<void> main() async {
   if (!await _acquireSingleInstanceLock()) return;
   await TelegramCredentials.initialize();
   await AppSound.load();
-  runApp(TimaApp(db: AppDatabase()));
+  runApp(LicenseGate(child: TimaApp(db: AppDatabase())));
 }
 
 class TimaApp extends StatefulWidget {
