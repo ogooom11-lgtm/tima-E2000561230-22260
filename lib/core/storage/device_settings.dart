@@ -8,6 +8,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 class DeviceSettings {
+  static int? activeUserId;
+
   static const _fileName = 'tima_device_settings.json';
 
   static Future<File> _settingsFile() async {
