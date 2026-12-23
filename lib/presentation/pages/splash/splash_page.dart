@@ -84,6 +84,7 @@ class _SplashPageState extends State<SplashPage>
       if (user != null && session?['credential'] == DeviceSettings.credentialFingerprint(user.password)) {
         final setupDone = await DeviceSettings.isOfficeSetupCompleted();
         if (!mounted) return;
+        DeviceSettings.activeUserId = user.id;
         Navigator.pushReplacementNamed(context,
           setupDone ? '/home' : '/office_setup', arguments: user);
         return;
