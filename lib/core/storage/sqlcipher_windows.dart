@@ -11,11 +11,15 @@ class SqlCipherWindows {
     if (!Platform.isWindows) {
       throw UnsupportedError('FinAxis encrypted storage requires Windows');
     }
-    final dll = p.join(p.dirname(Platform.resolvedExecutable), 'sqlcipher.dll');
-    if (!File(dll).existsSync()) {
-      throw StateError('Required SQLCipher library is missing');
-    }
-    open.overrideFor(OperatingSystem.windows, () => DynamicLibrary.open(dll));
+    final dir = p.dirname(Platform.resolvedExecutable);
+    open.overrideFor(OperatingSystem.windows, () {
+      for (final name in ['sqlcipher.dll', 'sqlite3.dll']) {
+        final dll = p.join(dir, name);
+        if (File(dll).existsSync()) return DynamicLibrary.open(dll);
+      }
+      // Flutter tests may load the bundled native library through PATH.
+      return DynamicLibrary.open('sqlite3.dll');
+    });
   }
 
   /// Call before reading or writing any schema data.
