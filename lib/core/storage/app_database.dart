@@ -5,6 +5,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../utils/password_hash.dart';
+import 'database_key.dart';
+import 'sqlcipher_windows.dart';
 
 part 'app_database.g.dart';
 
@@ -76,7 +78,7 @@ class AppDatabase extends _$AppDatabase {
 
   static Future<File> databaseFile() async {
     final dir = await getApplicationDocumentsDirectory();
-    return File(p.join(dir.path, 'app_database.sqlite'));
+    return File(p.join(dir.path, 'finaxis_encrypted.sqlite'));
   }
 
   @override
@@ -231,13 +233,15 @@ class AppDatabase extends _$AppDatabase {
 
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
+    SqlCipherWindows.initialize();
     final file = await AppDatabase.databaseFile();
+    final key = await DatabaseKey.loadOrCreate(encryptedDatabase: file);
 
     return NativeDatabase(file, logStatements: false, setup: (db) {
+      SqlCipherWindows.configure(db, key);
       db.execute('PRAGMA foreign_keys = ON');
       db.execute('PRAGMA busy_timeout = 5000');
       // Reduce residual deleted data and prevent disk-backed temporary tables.
-      // These safeguards do not encrypt the database file.
       db.execute('PRAGMA secure_delete = ON');
       db.execute('PRAGMA temp_store = MEMORY');
     });
