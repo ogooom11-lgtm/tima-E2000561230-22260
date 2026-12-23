@@ -526,7 +526,22 @@ class _HomePageState extends State<HomePage>
   Route<dynamic> _onGenerateRoute(RouteSettings settings) {
     final name = settings.name ?? '/dashboard';
     final args = settings.arguments;
-    final user = args is User ? args : widget.user;
+    if (DeviceSettings.activeUserId != widget.user.id ||
+        (args is User && args.id != widget.user.id)) {
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (context) => Scaffold(
+          body: Center(
+            child: FilledButton(
+              onPressed: () => Navigator.of(context, rootNavigator: true)
+                  .pushNamedAndRemoveUntil('/login', (_) => false),
+              child: const Text('انتهت الجلسة أو تعذر التحقق منها. تسجيل الدخول'),
+            ),
+          ),
+        ),
+      );
+    }
+    final user = widget.user;
     final mapArgs = args is Map ? Map<String, dynamic>.from(args) : null;
 
     late final Widget page;
