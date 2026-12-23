@@ -120,7 +120,10 @@ class _TimaAppState extends State<TimaApp> {
     final mapArgs = args is Map ? Map<String, dynamic>.from(args) : null;
 
     Widget page;
-    switch (settings.name) {
+    final publicRoute = const {'/', '/login', '/initial_setup'}.contains(settings.name);
+    final authenticated = DeviceSettings.activeUserId != null &&
+        (user == null || user.id == DeviceSettings.activeUserId);
+    switch (!publicRoute && !authenticated ? '/login' : settings.name) {
       case '/':
         page = SplashPage(db: widget.db);
         break;
@@ -128,7 +131,7 @@ class _TimaAppState extends State<TimaApp> {
         page = LoginPage(db: widget.db);
         break;
       case '/initial_setup':
-        page = InitialSetupPage(db: widget.db);
+        page = SplashPage(db: widget.db);
         break;
       case '/register':
         page = RegisterPage(db: widget.db);
