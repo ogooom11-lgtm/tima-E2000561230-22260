@@ -5,7 +5,6 @@ import '../../../core/storage/device_settings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../widgets/app_ui.dart';
-import '../setup/initial_setup_page.dart';
 
 class LoginPage extends StatefulWidget {
   final AppDatabase db;
@@ -26,20 +25,46 @@ class _LoginPageState extends State<LoginPage> {
   bool _rememberMe = false;
   bool _loading = false;
   bool _obscure = true;
+  int _failedAttempts = 0;
+  final Stopwatch _attemptClock = Stopwatch()..start();
+  int _blockedUntilMs = 0;
 
   Future<void> _login() async {
     if (_loading || !_formKey.currentState!.validate() || _selectedEmployee == null) return;
 
+    if (_attemptClock.elapsedMilliseconds < _blockedUntilMs) {
+      final remaining = ((_blockedUntilMs - _attemptClock.elapsedMilliseconds) / 1000).ceil();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('يرجى الانتظار $remaining ثانية قبل إعادة المحاولة')),
+      );
+      return;
+    }
     setState(() => _loading = true);
-    final user = await widget.db.authenticateUser(
-      _selectedEmployee!.username,
-      _passwordController.text,
-    );
+    User? user;
+    try {
+      user = await widget.db.authenticateUser(
+        _selectedEmployee!.username,
+        _passwordController.text,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر التحقق من بيانات الدخول')),
+      );
+      return;
+    }
 
     if (!mounted) return;
     setState(() => _loading = false);
 
     if (user == null) {
+      _failedAttempts++;
+      if (_failedAttempts >= 5) {
+        _blockedUntilMs = _attemptClock.elapsedMilliseconds + 30000;
+        _failedAttempts = 0;
+      }
+      _passwordController.clear();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Row(
@@ -58,6 +83,9 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
+    _failedAttempts = 0;
+    _blockedUntilMs = 0;
+    _passwordController.clear();
     if (_rememberMe) {
       try {
         await DeviceSettings.rememberUser(user.id, user.password);
@@ -84,57 +112,19 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _forgotPassword() async {
-    final reset = await showDialog<bool>(
+    await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('نسيت كلمة المرور؟'),
-        content: const Text('يرجى طلب المساعدة من خدمة عملاء تطبيق FinAxis. لا يمكن استرجاع كلمة المرور الأصلية.'),
+        content: const Text('يرجى التواصل مع دعم FinAxis لاستعادة الوصول بطريقة آمنة. لا يمكن استرجاع كلمة المرور الأصلية أو حذف البيانات من شاشة الدخول.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إغلاق')),
-          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف جميع البيانات', style: TextStyle(color: AppColors.error))),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('إغلاق'),
+          ),
         ],
       ),
     );
-    if (reset != true || !mounted) return;
-    String confirmation = '';
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, refresh) => AlertDialog(
-          title: const Text('حذف نهائي لجميع بيانات التطبيق'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('سيتم حذف جميع الموظفين والحركات والعملات والإعدادات. لا يمكن التراجع. اكتب حذف للتأكيد. النسخ الاحتياطية الخارجية لن تُحذف.'),
-            TextField(onChanged: (value) => refresh(() => confirmation = value)),
-          ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
-            FilledButton(
-              onPressed: confirmation.trim() == 'حذف' ? () => Navigator.pop(dialogContext, true) : null,
-              child: const Text('حذف نهائي'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    setState(() => _loading = true);
-    try {
-      await widget.db.transaction(() async {
-        for (final table in ['edits', 'transactions', 'currencies', 'users', 'offices']) {
-          await widget.db.customStatement('DELETE FROM ' + table);
-        }
-      });
-      await DeviceSettings.writeAll(<String, dynamic>{});
-      if (!mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => InitialSetupPage(db: widget.db)),
-        (route) => false,
-      );
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر إكمال إعادة التهيئة')));
-    }
   }
 
   @override
