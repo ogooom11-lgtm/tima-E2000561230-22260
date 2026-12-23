@@ -104,6 +104,7 @@ class _LoginPageState extends State<LoginPage> {
     if (!mounted) return;
     final setupDone = await DeviceSettings.isOfficeSetupCompleted();
     if (!mounted) return;
+    DeviceSettings.activeUserId = user.id;
     Navigator.pushReplacementNamed(
       context,
       setupDone ? '/home' : '/office_setup',
