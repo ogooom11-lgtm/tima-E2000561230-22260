@@ -1459,7 +1459,7 @@ class _DashboardPageState extends State<DashboardPage>
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           
-                          if (!_searchActive) ...[
+                          ...[
                             _FinAxisDashboardHero(employee: user.username, today: todayCount, pending: pendingDelivery),
                             const SizedBox(height: 18),
                           ],
@@ -1650,95 +1650,56 @@ class _SearchPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TimaPanel(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // ---- حقل البحث ----
-          TextField(
-            controller: controller,
-            onChanged: onChanged,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: 'ابحث بالاسم، المبلغ، الملاحظة، العملة، أو المسجِّل…',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: controller.text.isNotEmpty
-                  ? IconButton(
-                      tooltip: 'مسح البحث',
-                      onPressed: onClear,
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                    )
-                  : null,
-              filled: true,
-              fillColor: AppUi.sunken(context),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 11,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppDims.radius),
-                borderSide: BorderSide(color: AppUi.border(context)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppDims.radius),
-                borderSide: BorderSide(color: AppUi.border(context)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppDims.radius),
-                borderSide: BorderSide(
-                  color: AppUi.accent(context),
-                  width: 1.4,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 9),
-
-          // ---- شريط المصافي الرفيع ----
-          Row(
-            children: [
-              _FilterPill(
-                icon: Icons.category_rounded,
-                label: 'النوع',
-                value: _labelOf(_types, typeFilter),
-                options: _types,
-                selected: typeFilter,
-                onSelect: onTypeFilter,
-              ),
-              const SizedBox(width: 8),
-              _FilterPill(
-                icon: Icons.flag_rounded,
-                label: 'الحالة',
-                value: _labelOf(_statuses, statusFilter),
-                options: _statuses,
-                selected: statusFilter,
-                onSelect: onStatusFilter,
-              ),
-              const Spacer(),
-              if (active) ...[
-                TimaStatusPill(
-                  label: '$resultCount نتيجة',
-                  color: AppColors.ocean,
-                  icon: Icons.filter_alt_rounded,
-                  solid: true,
-                ),
-                const SizedBox(width: 8),
-                TextButton.icon(
-                  onPressed: onClear,
-                  icon: const Icon(Icons.clear_all_rounded, size: 16),
-                  label: const Text('مسح', style: TextStyle(fontSize: 12)),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                  ),
-                ),
-              ],
-            ],
-          ),
+    final count = (typeFilter != 'all' ? 1 : 0) + (statusFilter != 'all' ? 1 : 0);
+    return Row(children: [
+      Expanded(child: TextField(
+        controller: controller,
+        onChanged: onChanged,
+        decoration: InputDecoration(
+          hintText: 'ابحث بالاسم، المبلغ، العملة أو الملاحظة…',
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: active ? IconButton(onPressed: onClear, tooltip: 'مسح البحث', icon: const Icon(Icons.close_rounded)) : null,
+          filled: true,
+          fillColor: AppUi.surface(context),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+      )),
+      const SizedBox(width: 10),
+      PopupMenuButton<String>(
+        tooltip: 'إعدادات التصفية',
+        onSelected: (value) {
+          if (value == 'reset') {
+            onTypeFilter('all');
+            onStatusFilter('all');
+          } else if (value.startsWith('type:')) {
+            onTypeFilter(value.substring(5));
+          } else if (value.startsWith('status:')) {
+            onStatusFilter(value.substring(7));
+          }
+        },
+        itemBuilder: (context) => [
+          const PopupMenuItem<String>(enabled: false, child: Text('نوع الحركة', style: TextStyle(fontWeight: FontWeight.bold))),
+          for (final option in _types)
+            CheckedPopupMenuItem<String>(value: 'type:${option.$1}', checked: typeFilter == option.$1, child: Text(option.$2)),
+          const PopupMenuDivider(),
+          const PopupMenuItem<String>(enabled: false, child: Text('حالة الحركة', style: TextStyle(fontWeight: FontWeight.bold))),
+          for (final option in _statuses)
+            CheckedPopupMenuItem<String>(value: 'status:${option.$1}', checked: statusFilter == option.$1, child: Text(option.$2)),
+          const PopupMenuDivider(),
+          const PopupMenuItem<String>(value: 'reset', child: Text('إعادة ضبط التصفية')),
         ],
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(color: count > 0 ? AppUi.accent(context).withValues(alpha: .12) : AppUi.surface(context), borderRadius: BorderRadius.circular(14), border: Border.all(color: count > 0 ? AppUi.accent(context) : AppUi.border(context))),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.tune_rounded, color: AppUi.accent(context)),
+            const SizedBox(width: 6),
+            Text(count > 0 ? 'تصفية ($count)' : 'تصفية'),
+            const Icon(Icons.expand_more_rounded, size: 18),
+          ]),
+        ),
       ),
-    );
+    ]);
   }
 }
 
@@ -2206,43 +2167,31 @@ class _LowBalancesCard extends StatelessWidget {
   }
 }
 
-/// Branded overview, independent of transaction calculations.
+/// Compact dashboard greeting.
 class _FinAxisDashboardHero extends StatelessWidget {
   final String employee;
-  final int today;
-  final int pending;
+  final int today, pending;
   const _FinAxisDashboardHero({required this.employee, required this.today, required this.pending});
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF0B1B2D), Color(0xFF173652)], begin: Alignment.topRight, end: Alignment.bottomLeft),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFD4AF58).withValues(alpha: .45)),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xFFE4F3EB) : const Color(0xFF245B48);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: MediaQuery.of(context).disableAnimations ? Duration.zero : const Duration(milliseconds: 320),
+      builder: (context, value, child) => Opacity(opacity: value, child: Transform.translate(offset: Offset(0, 6 * (1-value)), child: child)),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(color: dark ? const Color(0xFF203D35) : const Color(0xFFE0ECE4), borderRadius: BorderRadius.circular(14)),
+        child: Row(children: [
+          const Icon(Icons.wb_sunny_outlined, color: Color(0xFFA78A48)),
+          const SizedBox(width: 10),
+          Expanded(child: Text('مرحباً، $employee', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 15))),
+          const SizedBox(width: 8),
+          Text('${now.day}/${now.month}/${now.year}', style: TextStyle(color: ink, fontSize: 12)),
+        ]),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('FinAxis  /  FINANCE AXIS', style: TextStyle(color: Color(0xFFD4AF58), fontSize: 12, letterSpacing: 1.4, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 10),
-            const Text('مركز التحكم المالي', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 6),
-            Text('مرحباً، $employee', style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 15)),
-            Text('${now.year}/${now.month}/${now.day}', style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12)),
-          ])),
-          const Icon(Icons.account_balance_wallet_outlined, size: 48, color: Color(0xFFD4AF58)),
-        ]),
-        const SizedBox(height: 20),
-        const Divider(color: Color(0xFF40536A)),
-        const SizedBox(height: 10),
-        Wrap(spacing: 24, runSpacing: 12, children: [
-          Text('حركات اليوم: $today', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-          Text('بانتظار التسليم: $pending', style: const TextStyle(color: Color(0xFFF5DF9A), fontWeight: FontWeight.w600)),
-          TextButton(onPressed: () => TimaNav.open(context, '/records'), child: const Text('سجل الحركات', style: TextStyle(color: Color(0xFFF5DF9A)))),
-        ]),
-      ]),
     );
   }
 }
