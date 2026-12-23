@@ -87,7 +87,12 @@ class DeviceSettings {
       final value = data['protectedSession'];
       if (value is! String) return null;
       final decoded = jsonDecode(utf8.decode(WindowsDataProtection.unprotect(base64Decode(value))));
-      return decoded is Map<String, dynamic> ? decoded : null;
+      if (decoded is! Map<String, dynamic>) return null;
+      final issued = decoded['issuedAt'];
+      final expires = decoded['expiresAt'];
+      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+      if (issued is! int || expires is! int || issued > now || expires <= now || expires - issued != const Duration(days: 7).inMilliseconds) return null;
+      return decoded;
     } catch (_) {
       return null;
     }
@@ -98,7 +103,10 @@ class DeviceSettings {
 
   static Future<void> rememberUser(int userId, String passwordHash) async {
     final data = await _read();
+    final now = DateTime.now().toUtc();
     final payload = utf8.encode(jsonEncode({
+      'issuedAt': now.millisecondsSinceEpoch,
+      'expiresAt': now.add(const Duration(days: 7)).millisecondsSinceEpoch,
       'id': userId,
       'credential': credentialFingerprint(passwordHash),
     }));
