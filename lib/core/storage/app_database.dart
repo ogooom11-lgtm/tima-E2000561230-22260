@@ -236,6 +236,10 @@ LazyDatabase _openConnection() {
     return NativeDatabase(file, logStatements: false, setup: (db) {
       db.execute('PRAGMA foreign_keys = ON');
       db.execute('PRAGMA busy_timeout = 5000');
+      // Reduce residual deleted data and prevent disk-backed temporary tables.
+      // These safeguards do not encrypt the database file.
+      db.execute('PRAGMA secure_delete = ON');
+      db.execute('PRAGMA temp_store = MEMORY');
     });
   });
 }
