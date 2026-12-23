@@ -506,6 +506,7 @@ class _HomePageState extends State<HomePage>
 
     if (confirmed != true) return;
 
+    DeviceSettings.activeUserId = null;
     await DeviceSettings.clearRememberedUser();
     if (!mounted) return;
     Navigator.of(context, rootNavigator: true)
